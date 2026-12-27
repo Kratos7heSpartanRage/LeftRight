@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  privacy-check:
+    name: Privacy & Secret Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure no .env files committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "ERROR: Committed .env file detected!"
+            exit 1
+          fi
+      - name: Check evaluation artifacts for raw @handles
+        run: |
+          if [ -d evaluation ] && grep -rnE '@[A-Za-z0-9_]{3,}' evaluation/ 2>/dev/null; then
+            echo "ERROR: Potential raw creator handle detected in evaluation/!"
+            exit 1
+          fi
+
+  backend:
+    name: Backend Checks (Activates when backend/pyproject.toml exists)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: spend_it_right
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check if backend is scaffolded
+        id: check
+        run: |
+          if [ -f backend/pyproject.toml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "backend/pyproject.toml not created yet — skipping backend checks until Day 1 bootstrap."
+          fi
+      - uses: astral-sh/setup-uv@v5
+        if: steps.check.outputs.exists == 'true'
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Ruff lint & format check
+        if: steps.check.outputs.exists == 'true'
+        working-directory: backend
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Mypy strict check (schemas & optimizer)
+        if: steps.check.outputs.exists == 'true'
+        working-directory: backend
+        run: uv run mypy app/schemas app/services/optimizer
+      - name: Dependency vulnerability scan (pip-audit)
+        if: steps.check.outputs.exists == 'true'
+        working-directory: backend
+        run: uv run pip-audit
+      - name: Alembic upgrade head
+        if: steps.check.outputs.exists == 'true'
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/spend_it_right
+          DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/spend_it_right
+        run: uv run alembic upgrade head
+      - name: Run pytest
+        if: steps.check.outputs.exists == 'true'
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/spend_it_right
+          DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/spend_it_right
+          INTEL_ADAPTER: mock
+          AUDITOR_ADAPTER: mock
+        run: uv run pytest
+      - name: OpenAPI schema drift check
+        if: steps.check.outputs.exists == 'true'
+        working-directory: backend
+        run: |
+          if [ -f ../docs/openapi.json ]; then
+            uv run python -c "import json; from app.main import app; print(json.dumps(app.openapi(), indent=2))" > /tmp/openapi_live.json
+            diff -u ../docs/openapi.json /tmp/openapi_live.json
+          fi
+
+  frontend:
+    name: Frontend Checks (Activates when frontend/package.json exists)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check if frontend is scaffolded
+        id: check
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "frontend/package.json not created yet — skipping frontend checks until Day 1 bootstrap."
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm ci
+      - name: TypeScript typecheck
+        if: steps.check.outputs.exists == 'true'
+        working-directory: frontend
+        run: npx tsc --noEmit
+      - name: Production build
+        if: steps.check.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run build

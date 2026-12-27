@@ -1,0 +1,58 @@
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+
+# Python / uv
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+dist/
+build/
+*.egg-info/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Raw & large data artifacts (never commit raw creator handles or large dumps)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.parquet
+*.tsv.gz
+*.csv.gz
+*.duckdb
+*.sqlite
+*.db
+
+# Model binaries (commit small metadata/model cards; track large artifacts via release/DVC if needed)
+*.joblib
+*.pkl
+*.pt
+*.pth
+*.onnx
+
+# Logs & OS / Editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

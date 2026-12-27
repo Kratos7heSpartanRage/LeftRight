@@ -1,0 +1,32 @@
+# Replace placeholders with actual GitHub usernames once teammates fork/join.
+# Member 1: Influencer Intel, Data/Anonymization ETL, Checks 1-3, 5-Page PDF Report
+# Member 2: Trend Scout, Core Backend, Goal Parser, MILP Optimizer, Check 4, CI/Reproducibility
+# Member 3: Campaign Auditor, AI-Native Frontend, Grounded Narrator, Live Prototype & 2-Min Demo
+
+# Default owners (docs & shared contracts)
+*                                   @MEMBER2_HANDLE @MEMBER3_HANDLE
+/docs/                              @MEMBER1_HANDLE @MEMBER2_HANDLE @MEMBER3_HANDLE
+/docs/openapi.json                  @MEMBER2_HANDLE @MEMBER3_HANDLE
+
+# Member 1 — Influencer Intel & Data Pipeline
+/ml/influencer_intel/               @MEMBER1_HANDLE
+/pipelines/etl/youniverse_subset.py @MEMBER1_HANDLE
+/pipelines/etl/youtube_api_collect.py @MEMBER1_HANDLE
+/docs/report_src/                   @MEMBER1_HANDLE
+
+# Member 2 — Core Backend, Trend Scout, Goal Parser, Optimizer, Check 4 & CI
+/backend/                           @MEMBER2_HANDLE
+/backend/app/schemas/               @MEMBER2_HANDLE @MEMBER1_HANDLE @MEMBER3_HANDLE
+/pipelines/etl/wikimedia_trends.py  @MEMBER2_HANDLE
+/pipelines/etl/gtrends_csv_load.py  @MEMBER2_HANDLE
+/pipelines/compliance/              @MEMBER2_HANDLE
+/evaluation/                        @MEMBER2_HANDLE @MEMBER1_HANDLE
+/.github/                           @MEMBER2_HANDLE @MEMBER3_HANDLE
+/docker-compose.yml                 @MEMBER2_HANDLE
+/Makefile                           @MEMBER2_HANDLE
+
+# Member 3 — Campaign Auditor, Frontend & Grounded Narrator
+/ml/campaign_auditor/               @MEMBER3_HANDLE
+/frontend/                          @MEMBER3_HANDLE
+/backend/app/adapters/auditor_local.py @MEMBER3_HANDLE @MEMBER2_HANDLE
+/backend/app/adapters/narrator.py      @MEMBER3_HANDLE @MEMBER2_HANDLE
