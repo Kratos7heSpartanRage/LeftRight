@@ -1,0 +1,150 @@
+{
+  "check": "validation_check_1_temporal_split",
+  "model_family": "lightgbm_quantile_median_baseline",
+  "generated_at_utc": "2026-12-28T17:51:42.559110+00:00",
+  "benchmarks": {
+    "youniverse_v1_1": {
+      "dataset": "youniverse",
+      "cutoff_utc": "2018-10-01T00:00:00+00:00",
+      "train_rows": 190725,
+      "test_rows": 59275,
+      "train_creators": 299,
+      "test_creators": 296,
+      "train_date_range": [
+        "2006-02-23T00:00:00+00:00",
+        "2018-09-30T00:00:00+00:00"
+      ],
+      "test_date_range": [
+        "2018-10-01T00:00:00+00:00",
+        "2019-10-03T00:00:00+00:00"
+      ],
+      "feature_columns": [
+        "prior_posts_count",
+        "rolling_views_med_5",
+        "rolling_views_iqr_5",
+        "rolling_views_med_20",
+        "rolling_views_iqr_20",
+        "rolling_eng_med_5",
+        "rolling_eng_med_20",
+        "rolling_er_med_5",
+        "days_since_prev_post",
+        "format_is_short",
+        "duration_sec",
+        "publish_hour_utc",
+        "publish_dow_utc",
+        "title_len",
+        "subs_at_publish",
+        "delta_subs_4w",
+        "ts_activity",
+        "topic_slug"
+      ],
+      "disclosure": "Primary leakage-free benchmark. Weekly subscriber counts (subs_at_publish, delta_subs_4w) are joined strictly at week_start < published_at. Engagement target on YouNiverse is likes_count.",
+      "views_metrics": {
+        "log_mae": 0.9245973451552603,
+        "log_rmse": 1.2472754074016408,
+        "mae": 372357.5944282773,
+        "rmse": 3537203.955880143,
+        "spearman_r": 0.8435299651971171
+      },
+      "engagement_metrics": {
+        "log_mae": 0.8159708957646871,
+        "log_rmse": 1.1465504518128546,
+        "mae": 3808.286014150697,
+        "rmse": 24099.7238949912,
+        "spearman_r": 0.8569646916012776
+      },
+      "top_views_features": [
+        {
+          "feature": "rolling_views_med_20",
+          "gain": 306958.88
+        },
+        {
+          "feature": "rolling_views_med_5",
+          "gain": 121729.04
+        },
+        {
+          "feature": "rolling_views_iqr_20",
+          "gain": 26129.18
+        },
+        {
+          "feature": "duration_sec",
+          "gain": 20151.27
+        },
+        {
+          "feature": "rolling_eng_med_20",
+          "gain": 15488.33
+        }
+      ]
+    },
+    "youtube_india_api": {
+      "dataset": "youtube_in",
+      "cutoff_utc": "2026-10-12T12:38:06+00:00",
+      "train_rows": 13688,
+      "test_rows": 3422,
+      "train_creators": 223,
+      "test_creators": 147,
+      "train_date_range": [
+        "2016-09-06T12:18:00+00:00",
+        "2026-10-12T12:35:53+00:00"
+      ],
+      "test_date_range": [
+        "2026-10-12T12:46:58+00:00",
+        "2026-12-07T05:44:07+00:00"
+      ],
+      "feature_columns": [
+        "prior_posts_count",
+        "rolling_views_med_5",
+        "rolling_views_iqr_5",
+        "rolling_views_med_20",
+        "rolling_views_iqr_20",
+        "rolling_eng_med_5",
+        "rolling_eng_med_20",
+        "rolling_er_med_5",
+        "days_since_prev_post",
+        "format_is_short",
+        "duration_sec",
+        "publish_hour_utc",
+        "publish_dow_utc",
+        "title_len",
+        "topic_slug"
+      ],
+      "disclosure": "Live YouTube Data API v3 returns only current subscriberCount; therefore subs_at_publish, delta_subs_4w, and ts_activity are explicitly excluded from features to prevent look-ahead leakage.",
+      "views_metrics": {
+        "log_mae": 0.8916305286644656,
+        "log_rmse": 1.2308056557512765,
+        "mae": 627367.3196179314,
+        "rmse": 2687954.156528876,
+        "spearman_r": 0.9172209958428992
+      },
+      "engagement_metrics": {
+        "log_mae": 0.7771495840847295,
+        "log_rmse": 1.068117701368384,
+        "mae": 10849.516852554167,
+        "rmse": 41630.956816242295,
+        "spearman_r": 0.9341119267536159
+      },
+      "top_views_features": [
+        {
+          "feature": "rolling_views_med_20",
+          "gain": 46738.19
+        },
+        {
+          "feature": "rolling_views_med_5",
+          "gain": 14302.5
+        },
+        {
+          "feature": "rolling_eng_med_20",
+          "gain": 3355.71
+        },
+        {
+          "feature": "duration_sec",
+          "gain": 3202.15
+        },
+        {
+          "feature": "rolling_views_iqr_20",
+          "gain": 1918.22
+        }
+      ]
+    }
+  }
+}
