@@ -1,7 +1,7 @@
 {
   "check": "validation_check_3_confidence_calibration",
   "model_version": "lgbm_cqr_v1.0",
-  "generated_at_utc": "2026-12-28T21:21:30.620146+00:00",
+  "generated_at_utc": "2026-12-29T13:53:08.129470+00:00",
   "benchmarks": {
     "youniverse_v1_1": {
       "dataset": "youniverse",

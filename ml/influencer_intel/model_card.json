@@ -1,0 +1,60 @@
+{
+  "model_version": "lgbm_cqr_v1.0",
+  "agent": "influencer_intel",
+  "owner": "Member 1",
+  "frozen_at_utc": "2026-12-29T13:56:00+00:00",
+  "architecture": {
+    "base_estimator": "LightGBM LGBMRegressor (objective='quantile', alpha in {0.10, 0.50, 0.90})",
+    "conformal_wrapper": "MAPIE ConformalizedQuantileRegressor (confidence_level=0.80, prefit=True)",
+    "targets": ["log1p(views)", "log1p(engagement)"],
+    "explainability": "LightGBM TreeSHAP (pred_contrib=True, top-3 drivers)",
+    "invariants": [
+      "0 <= pred_views_low <= pred_views_med <= pred_views_high",
+      "0 <= pred_eng_low <= pred_eng_med <= pred_eng_high",
+      "pred_eng_med <= pred_views_med",
+      "uncertainty_score = min(10.0, (high - low) / max(med, 1.0))"
+    ]
+  },
+  "datasets": {
+    "youniverse_v1_1": {
+      "license": "CC BY 4.0",
+      "train_fit_rows": 143043,
+      "cal_rows": 47682,
+      "test_rows": 59275,
+      "cutoff_utc": "2018-10-01T00:00:00+00:00",
+      "leakage_controls": [
+        "week_start < published_at (merge_asof allow_exact_matches=False)",
+        "shift(1) pre-post rolling lags",
+        "21-day post maturity filter"
+      ]
+    },
+    "youtube_india_api": {
+      "license": "YouTube Data API v3 ToS (30-day TTL)",
+      "train_fit_rows": 10266,
+      "cal_rows": 3422,
+      "test_rows": 3422,
+      "cutoff_utc": "2026-10-12T12:38:06+00:00",
+      "leakage_controls": [
+        "subs_at_publish and delta_subs_4w excluded (current subscriberCount omitted)",
+        "shift(1) pre-post rolling lags",
+        "21-day post maturity filter",
+        "Salted HMAC-SHA256 pseudonymization (cr_in_001..cr_in_250)"
+      ]
+    }
+  },
+  "validation_summary": {
+    "check_1_file": "evaluation/validation_check_1.json",
+    "check_2_file": "evaluation/validation_check_2.json",
+    "check_3_file": "evaluation/validation_check_3.json",
+    "youniverse_80pct_picp_views": 0.8006,
+    "youniverse_80pct_picp_eng": 0.7979,
+    "youtube_in_80pct_picp_views": 0.7674,
+    "youtube_in_80pct_picp_eng": 0.7811
+  },
+  "known_limitations": [
+    "Cold-start creators (prior_posts_count < 5) exhibit under-coverage (63.4% on YouNiverse) and wide intervals; UI displays a cold-start caution badge.",
+    "Short-form posts (duration_sec <= 60) show slightly lower coverage (74.2%) than long-form posts (80.2%).",
+    "YouTube Data API v3 does not expose historical subscriber counts, so Indian YouTube temporal splits rely solely on causal post-lag features.",
+    "All predictions are observational organic post forecasts, not causal sponsored-integration lift."
+  ]
+}
