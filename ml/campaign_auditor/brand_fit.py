@@ -16,7 +16,7 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-DEFAULT_MINILM_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+DEFAULT_MINILM_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 _TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
 _STOPWORDS = frozenset(

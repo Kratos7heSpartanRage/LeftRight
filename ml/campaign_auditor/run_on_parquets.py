@@ -15,7 +15,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import pandas as pd
+
 from .auditor import CampaignAuditor
+from .brand_fit import DEFAULT_MINILM_MODEL
 from .isolation_forest import build_creator_features_from_parquets
 
 
@@ -24,14 +27,27 @@ def main() -> None:
     parser.add_argument("--creators", default="data/processed/youtube_in_creators.parquet")
     parser.add_argument("--posts", default="data/processed/youtube_in_posts.parquet")
     parser.add_argument(
+        "--embeddings",
+        default="data/processed/creator_embeddings.parquet",
+        help="Optional pre-computed offline MiniLM embeddings Parquet.",
+    )
+    parser.add_argument(
+        "--cutoff",
+        default="2026-06-01T00:00:00Z",
+        help="Strict temporal cutoff for fitting IsolationForest baseline (zero leakage).",
+    )
+    parser.add_argument(
         "--brief",
-        default="Premium invisible gel sunscreen SPF 50 for college students in India.",
+        default=(
+            "We are launching a premium invisible gel sunscreen with SPF 50 PA++++ for "
+            "college students in India. Focus on skincare, UV protection, and lightweight daily routines."
+        ),
     )
     parser.add_argument(
         "--keywords",
-        default="sunscreen,spf,uv protection,skincare,gel sunscreen,dermatology",
+        default="sunscreen,spf,uv protection,skincare,gel sunscreen,dermatology,beauty",
     )
-    parser.add_argument("--out", default="evaluation/auditor_summary.json")
+    parser.add_argument("--out", default="evaluation/campaign_auditor_summary.json")
     args = parser.parse_args()
 
     creators_path = Path(args.creators)
@@ -43,8 +59,23 @@ def main() -> None:
             "Drop Member 1's pseudonymized Parquets into data/processed/ and re-run."
         )
 
+    cutoff_ts = pd.Timestamp(args.cutoff)
+    train_items = build_creator_features_from_parquets(
+        creators_path, posts_path, cutoff_at=cutoff_ts
+    )
     items = build_creator_features_from_parquets(creators_path, posts_path)
-    auditor = CampaignAuditor().fit(items)
+
+    emb_path = Path(args.embeddings)
+    fit_method = "tfidf_lexical_fallback"
+    if emb_path.exists():
+        emb_df = pd.read_parquet(emb_path)
+        emb_map = {str(r["creator_id"]): [float(x) for x in r["embedding"]] for r in emb_df.to_dict(orient="records")}
+        for item in items:
+            if item.creator_id in emb_map:
+                item.embedding = emb_map[item.creator_id]
+        fit_method = f"minilm_cosine ({DEFAULT_MINILM_MODEL})"
+
+    auditor = CampaignAuditor().fit(train_items)
     keywords = [k.strip() for k in args.keywords.split(",") if k.strip()]
     response = auditor.assess_batch(
         brief_text=args.brief,
@@ -58,7 +89,8 @@ def main() -> None:
 
     sev_counts = Counter(a.anomaly_severity for a in response.assessments)
     safety_fails = sum(1 for a in response.assessments if not a.safety_pass)
-    print(f"Audited {len(response.assessments)} pseudonymized creators -> {out_path}")
+    print(f"Audited {len(response.assessments)} pseudonymized creators ({fit_method}) -> {out_path}")
+    print(f"  Baseline fit creators (<{args.cutoff}): {len(train_items)}")
     print(f"  Anomaly severity distribution: {dict(sev_counts)}")
     print(f"  Brand-safety flags: {safety_fails}")
 

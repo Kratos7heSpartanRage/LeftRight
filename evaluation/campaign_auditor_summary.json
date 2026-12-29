@@ -1,0 +1,139 @@
+{
+  "auditor_version": "audit_iforest_minilm_v1.0",
+  "dataset": "youtube_india_api_pseudonymized",
+  "creators_total": 250,
+  "creators_audited": 239,
+  "baseline_fit_cutoff_utc": "2026-06-01T00:00:00+00:00",
+  "baseline_fit_creators": 167,
+  "brand_fit_method": "minilm_cosine (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)",
+  "severity_distribution": {
+    "high": 41,
+    "low": 159,
+    "medium": 39
+  },
+  "high_anomaly_rate_pct": 17.15,
+  "safety_flag_count": 0,
+  "brand_fit_median_by_topic": {
+    "beauty_skincare": 0.3865,
+    "campus_lifestyle": 0.2162,
+    "mens_grooming": 0.198,
+    "fitness_wellness": 0.1163,
+    "comedy_entertainment": 0.0152
+  },
+  "brand_fit_percentiles": {
+    "10": 0.0298,
+    "25": 0.1003,
+    "50": 0.2136,
+    "75": 0.3307,
+    "90": 0.4196,
+    "100": 0.5799
+  },
+  "reliability_percentiles": {
+    "5": 0.2094,
+    "10": 0.3036,
+    "25": 0.6838,
+    "50": 0.8861,
+    "75": 0.9723,
+    "90": 0.99
+  },
+  "top_eligible_creators": [
+    {
+      "creator_id": "cr_in_046",
+      "tier": "nano",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.5799,
+      "reliability_score": 0.9263,
+      "anomaly_severity": "low"
+    },
+    {
+      "creator_id": "cr_in_006",
+      "tier": "nano",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.5263,
+      "reliability_score": 0.9726,
+      "anomaly_severity": "low"
+    },
+    {
+      "creator_id": "cr_in_017",
+      "tier": "nano",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.517,
+      "reliability_score": 0.825,
+      "anomaly_severity": "low"
+    },
+    {
+      "creator_id": "cr_in_040",
+      "tier": "nano",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.497,
+      "reliability_score": 0.9732,
+      "anomaly_severity": "low"
+    },
+    {
+      "creator_id": "cr_in_016",
+      "tier": "macro",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.4556,
+      "reliability_score": 0.9718,
+      "anomaly_severity": "low"
+    }
+  ],
+  "real_disagreement_candidates": [
+    {
+      "creator_id": "cr_in_010",
+      "tier": "nano",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.5498,
+      "reliability_score": 0.3105,
+      "anomaly_severity": "high",
+      "warnings": [
+        "Elevated statistical engagement anomaly indicator \u2014 excluded under active reliability guardrail pending manual review."
+      ]
+    },
+    {
+      "creator_id": "cr_in_002",
+      "tier": "macro",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.5314,
+      "reliability_score": 0.273,
+      "anomaly_severity": "high",
+      "warnings": [
+        "Elevated statistical engagement anomaly indicator \u2014 excluded under active reliability guardrail pending manual review."
+      ]
+    },
+    {
+      "creator_id": "cr_in_018",
+      "tier": "nano",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.4862,
+      "reliability_score": 0.05,
+      "anomaly_severity": "high",
+      "warnings": [
+        "Elevated statistical engagement anomaly indicator \u2014 excluded under active reliability guardrail pending manual review."
+      ]
+    },
+    {
+      "creator_id": "cr_in_022",
+      "tier": "nano",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.4764,
+      "reliability_score": 0.3423,
+      "anomaly_severity": "high",
+      "warnings": [
+        "Elevated statistical engagement anomaly indicator \u2014 excluded under active reliability guardrail pending manual review."
+      ]
+    },
+    {
+      "creator_id": "cr_in_027",
+      "tier": "macro",
+      "topic": "beauty_skincare",
+      "brand_fit_score": 0.4579,
+      "reliability_score": 0.2519,
+      "anomaly_severity": "high",
+      "warnings": [
+        "Elevated statistical engagement anomaly indicator \u2014 excluded under active reliability guardrail pending manual review."
+      ]
+    }
+  ],
+  "limitations": "Derived solely from public post counts; does not constitute proof of inauthentic activity."
+}

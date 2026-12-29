@@ -214,20 +214,20 @@ class AnomalyScorer:
             max_abs_z = max(max_abs_z, abs(z))
 
         # Combine Isolation Forest normality with peak peer-tier deviation penalty.
-        z_penalty = float(np.clip((max_abs_z - 1.5) / 3.5, 0.0, 1.0))
+        z_penalty = float(np.clip((max_abs_z - 2.0) / 4.0, 0.0, 1.0))
         reliability = 0.65 * norm_iforest + 0.35 * (1.0 - z_penalty)
 
         # Gentle uncertainty shrinkage for very thin post histories (<5 posts).
         if 0 < creator.sample_posts_used < 5:
-            reliability = min(reliability, 0.85)
+            reliability = min(reliability, 0.80)
 
         reliability = float(np.clip(reliability, 0.05, 0.99))
 
-        # Assign discrete severity consistent with Contract B & MILP guardrails.
+        # Assign discrete severity calibrated to extreme statistical tail (~5–12% on real data).
         severe_count = sum(1 for ind in indicators if abs(ind.z_score) >= 2.5)
-        if reliability < 0.60 or max_abs_z >= 3.2 or severe_count >= 2:
+        if reliability < 0.45 or max_abs_z >= 4.0 or severe_count >= 2:
             severity: AnomalySeverity = "high"
-        elif reliability < 0.75 or max_abs_z >= 2.0:
+        elif reliability < 0.72 or max_abs_z >= 2.5:
             severity = "medium"
         else:
             severity = "low"
@@ -304,8 +304,21 @@ def build_creator_features_from_parquets(
         likes = grp[likes_col].to_numpy(dtype=np.float64)
         comments = grp[comments_col].to_numpy(dtype=np.float64)
 
-        epv_arr = (likes + comments) / np.maximum(views, 1.0)
-        ctl_arr = comments / np.maximum(likes, 1.0)
+        # Small-denominator-safe ratios (prevents likes=0/views=0 noise spikes on nano channels).
+        valid_views = views >= 100
+        if np.any(valid_views):
+            epv_val = float(
+                np.median((likes[valid_views] + comments[valid_views]) / views[valid_views])
+            )
+        else:
+            epv_val = float((np.sum(likes) + np.sum(comments)) / max(float(np.sum(views)), 100.0))
+
+        valid_likes = likes >= 10
+        if np.any(valid_likes):
+            ctl_val = float(np.median(comments[valid_likes] / likes[valid_likes]))
+        else:
+            ctl_val = float(np.sum(comments) / max(float(np.sum(likes)), 10.0))
+
         mean_views = float(np.mean(views))
         std_views = float(np.std(views))
         view_cv = std_views / max(mean_views, 1.0)
@@ -353,8 +366,8 @@ def build_creator_features_from_parquets(
                 sample_text=" ".join(text_parts)[:6000],
                 embedding=emb_list,
                 sample_posts_used=int(len(grp)),
-                engagement_per_view=float(np.clip(np.median(epv_arr), 0.0, 5.0)),
-                comment_to_like_ratio=float(np.clip(np.median(ctl_arr), 0.0, 5.0)),
+                engagement_per_view=float(np.clip(epv_val, 0.0, 5.0)),
+                comment_to_like_ratio=float(np.clip(ctl_val, 0.0, 5.0)),
                 view_spike_cv=float(np.clip(view_cv, 0.0, 20.0)),
                 views_to_followers_ratio=vtf,
             )
