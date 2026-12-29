@@ -23,6 +23,7 @@ import pandas as pd
 from mapie.regression import ConformalizedQuantileRegressor
 from sklearn.preprocessing import OrdinalEncoder
 
+from ml.influencer_intel.bundle import CQRModelBundle, CQRTargetModel
 from ml.influencer_intel.features import CAUSAL_FEATURE_COLUMNS
 from ml.influencer_intel.train_baseline import (
     YT_IN_FEATURE_COLUMNS,
@@ -31,29 +32,6 @@ from ml.influencer_intel.train_baseline import (
 )
 
 MODEL_VERSION = "lgbm_cqr_v1.0"
-
-
-@dataclass
-class CQRTargetModel:
-    """Calibrated quantile + CQR bundle for a single target (views or engagement)."""
-
-    q10: lgb.LGBMRegressor
-    q50: lgb.LGBMRegressor
-    q90: lgb.LGBMRegressor
-    cqr: ConformalizedQuantileRegressor
-
-
-@dataclass
-class CQRModelBundle:
-    """Full Influencer Intel artifact bundle for Contract A inference."""
-
-    model_version: str
-    dataset_name: str
-    feature_columns: list[str]
-    topic_encoder: OrdinalEncoder
-    views_model: CQRTargetModel
-    eng_model: CQRTargetModel
-    trained_at_utc: str
 
 
 def encode_features(
