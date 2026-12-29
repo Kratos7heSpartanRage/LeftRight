@@ -1,0 +1,14 @@
+# Runtime dependencies for Campaign Auditor (lean, PyTorch-free for Cloud Run)
+pydantic>=2.10,<3.0
+numpy>=1.26,<3.0
+pandas>=2.2,<3.0
+pyarrow>=17.0
+scikit-learn>=1.5,<2.0
+joblib>=1.4,<2.0
+
+# Testing
+pytest>=8.0,<9.0
+
+# Optional OFFLINE-only dependency for pre-computing MiniLM embeddings
+# (do NOT install in Cloud Run runtime container):
+# sentence-transformers>=3.0
