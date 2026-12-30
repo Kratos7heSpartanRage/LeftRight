@@ -1,0 +1,54 @@
+{
+  "check": "secondary_check_4_india_youtube_sanity",
+  "generated_at_utc": "2026-12-30T04:33:26.578831+00:00",
+  "cutoff_utc": "2026-10-12T12:38:06+00:00",
+  "eligible_creators": 115,
+  "pricing_is_simulated": true,
+  "non_causal_disclaimer": "Observational historical backtest on subsequent organic posts; measures allocation efficiency, not causal advertising ROI or sales lift.",
+  "budgets": {
+    "inr_1000000": {
+      "milp_lgbm_cqr": {
+        "creators_selected": 4,
+        "posts_realized": 6,
+        "spend_inr": 994930.0,
+        "realized_views": 38660356,
+        "realized_engagement": 972881,
+        "realized_cpm_inr": 25.74,
+        "realized_cpe_inr": 1.02
+      },
+      "baseline_top_followed": {
+        "creators_selected": 2,
+        "posts_realized": 2,
+        "spend_inr": 997400.0,
+        "realized_views": 11150915,
+        "realized_engagement": 185131,
+        "realized_cpm_inr": 89.45,
+        "realized_cpe_inr": 5.39
+      },
+      "views_lift_pct": 246.7,
+      "engagement_lift_pct": 425.51
+    },
+    "inr_600000": {
+      "milp_lgbm_cqr": {
+        "creators_selected": 6,
+        "posts_realized": 6,
+        "spend_inr": 598600.0,
+        "realized_views": 23565667,
+        "realized_engagement": 680720,
+        "realized_cpm_inr": 25.4,
+        "realized_cpe_inr": 0.88
+      },
+      "baseline_top_followed": {
+        "creators_selected": 2,
+        "posts_realized": 2,
+        "spend_inr": 597400.0,
+        "realized_views": 810635,
+        "realized_engagement": 11864,
+        "realized_cpm_inr": 736.95,
+        "realized_cpe_inr": 50.35
+      },
+      "views_lift_pct": 2807.06,
+      "engagement_lift_pct": 5637.69
+    }
+  }
+}
