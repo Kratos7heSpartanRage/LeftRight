@@ -10,8 +10,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from ml.influencer_intel.bundle import CQRModelBundle
 from ml.influencer_intel.train_cqr import (
-    CQRModelBundle,
     encode_features,
     predict_cqr_intervals_raw,
 )
