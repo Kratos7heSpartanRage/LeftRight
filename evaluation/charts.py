@@ -102,13 +102,13 @@ def plot_check3_calibration(check3_path: Path, out_path: Path) -> None:
 def main() -> None:
     plot_check2_baselines(
         Path("evaluation/validation_check_2.json"),
-        Path("evaluation/reports/check2_baselines.png"),
+        Path("docs/report_src/charts/check2_baselines.png"),
     )
     plot_check3_calibration(
         Path("evaluation/validation_check_3.json"),
-        Path("evaluation/reports/check3_calibration.png"),
+        Path("docs/report_src/charts/check3_calibration.png"),
     )
-    print("Generated check2_baselines.png and check3_calibration.png in evaluation/reports/")
+    print("Generated check2_baselines.png and check3_calibration.png in docs/report_src/charts/")
 
 
 if __name__ == "__main__":

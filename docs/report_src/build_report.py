@@ -166,8 +166,8 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
         )
     )
 
-    c2_img = ROOT / "evaluation" / "reports" / "check2_baselines.png"
-    c3_img = ROOT / "evaluation" / "reports" / "check3_calibration.png"
+    c2_img = ROOT / "docs" / "report_src" / "charts" / "check2_baselines.png"
+    c3_img = ROOT / "docs" / "report_src" / "charts" / "check3_calibration.png"
     if c2_img.exists():
         story.append(Image(str(c2_img), width=6.8 * inch, height=2.3 * inch))
 
