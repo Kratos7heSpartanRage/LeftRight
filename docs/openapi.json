@@ -2645,6 +2645,18 @@
             "title": "Agent Disagreement",
             "default": false
           },
+          "supported_by": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "trend_scout",
+                "influencer_intel"
+              ]
+            },
+            "type": "array",
+            "title": "Supported By",
+            "description": "Agents in favour of a creator the Auditor held back."
+          },
           "trend_evidence": {
             "$ref": "#/components/schemas/TrendEvidence"
           },
@@ -3075,6 +3087,40 @@
         ],
         "title": "PlanDelta"
       },
+      "PlanLimits": {
+        "properties": {
+          "min_brand_fit": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Brand Fit"
+          },
+          "min_reliability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Reliability"
+          },
+          "min_creators": {
+            "type": "integer",
+            "title": "Min Creators"
+          },
+          "max_creators": {
+            "type": "integer",
+            "title": "Max Creators"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_brand_fit",
+          "min_reliability",
+          "min_creators",
+          "max_creators"
+        ],
+        "title": "PlanLimits",
+        "description": "The limits this version was solved under, after every change so far."
+      },
       "PlanPatch": {
         "properties": {
           "budget_inr": {
@@ -3276,6 +3322,17 @@
               }
             ],
             "description": "What this version changed, as understood from the request."
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanLimits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent on older stored plans."
           },
           "solver_metadata": {
             "$ref": "#/components/schemas/SolverMetadata"

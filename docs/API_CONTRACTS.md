@@ -23,7 +23,7 @@ Write endpoints accept an optional `X-Demo-Workspace-Key` header in deployed env
 | 6a | Generate With Progress | `POST /api/v1/campaigns/{campaign_id}/plans/stream` | M2 | Same as 6, but streams `stage` events (SSE), then `done {plan_id}` or `problem` |
 | 10 | Compare with Baseline | `POST /api/v1/evaluations/baseline-compare` | M2 | Compare active plan (or Check 4 cutoff) vs. Top-Followed baseline at identical budget |
 
-> `docs/openapi.json` is the exact contract; the JSON below is illustrative. Additions for the UI: `ParseRequest.clarifications` (answers to follow-ups), `allocations[].slot_evidence`, `exclusions[].agent_disagreement`, `provenance_flags.relaxed_defaults`, `counterfactual_if_removed`, `objective_mode` and `changes` on plans (what a revision was understood to ask for), and `recovery_patches[]` on 422 responses. Each recovery patch has been re-solved and can be sent back unchanged as `override_constraints` or `patch`.
+> `docs/openapi.json` is the exact contract; the JSON below is illustrative. Additions for the UI: `ParseRequest.clarifications` (answers to follow-ups), `allocations[].slot_evidence`, `exclusions[].agent_disagreement`, `provenance_flags.relaxed_defaults`, `counterfactual_if_removed`, `objective_mode`, `limits` and `changes` on plans (what a revision was understood to ask for), and `recovery_patches[]` on 422 responses. Each recovery patch has been re-solved and can be sent back unchanged as `override_constraints` or `patch`.
 
 Plus infrastructure probes: `GET /health` and `GET /ready`.
 

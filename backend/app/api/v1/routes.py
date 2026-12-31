@@ -74,9 +74,9 @@ PlannerDep = Annotated[Planner, Depends(get_planner)]
     operation_id="parseCampaign",
 )  # fmt: skip
 async def parse_campaign(
-    body: ParseRequest, session: SessionDep, settings: SettingsDep
+    body: ParseRequest, session: SessionDep, settings: SettingsDep, gateway: GatewayDep
 ) -> CampaignResponse:
-    goal = await parse_goal(settings, body.brief, body.clarifications)
+    goal = await parse_goal(settings, body.brief, body.clarifications, gateway.closest_categories)
     campaign = CampaignResponse(
         campaign_id=new_id("cmp"),
         parser_source=goal.source,
