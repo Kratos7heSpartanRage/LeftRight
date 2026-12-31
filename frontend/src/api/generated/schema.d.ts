@@ -458,7 +458,7 @@ export interface components {
              */
             brand_positioning: string;
             /** Product Category */
-            product_category?: ("beauty_skincare" | "campus_lifestyle" | "fitness_wellness" | "mens_grooming" | "comedy_entertainment" | "tech_gadgets" | "food_beverage" | "fashion_apparel" | "other") | null;
+            product_category?: ("beauty_skincare" | "campus_lifestyle" | "fitness_wellness" | "mens_grooming" | "comedy_entertainment" | "tech_gadgets" | "food_beverage" | "fashion_apparel" | "home_interior" | "travel_tourism" | "personal_finance" | "parenting_family" | "other") | null;
             /** Product Keywords */
             product_keywords?: string[];
             target_audience?: components["schemas"]["TargetAudience"];
@@ -503,7 +503,7 @@ export interface components {
             /** Budget Inr */
             budget_inr?: number | null;
             /** Product Category */
-            product_category?: ("beauty_skincare" | "campus_lifestyle" | "fitness_wellness" | "mens_grooming" | "comedy_entertainment" | "tech_gadgets" | "food_beverage" | "fashion_apparel" | "other") | null;
+            product_category?: ("beauty_skincare" | "campus_lifestyle" | "fitness_wellness" | "mens_grooming" | "comedy_entertainment" | "tech_gadgets" | "food_beverage" | "fashion_apparel" | "home_interior" | "travel_tourism" | "personal_finance" | "parenting_family" | "other") | null;
         };
         /** Constraints */
         Constraints: {
@@ -1283,7 +1283,7 @@ export interface operations {
     getTrends: {
         parameters: {
             query?: {
-                category?: ("beauty_skincare" | "campus_lifestyle" | "fitness_wellness" | "mens_grooming" | "comedy_entertainment" | "tech_gadgets" | "food_beverage" | "fashion_apparel" | "other") | null;
+                category?: ("beauty_skincare" | "campus_lifestyle" | "fitness_wellness" | "mens_grooming" | "comedy_entertainment" | "tech_gadgets" | "food_beverage" | "fashion_apparel" | "home_interior" | "travel_tourism" | "personal_finance" | "parenting_family" | "other") | null;
                 horizon_weeks?: number;
                 as_of?: string | null;
             };

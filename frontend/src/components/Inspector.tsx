@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, explain, type Counterfactual, type Plan } from "../lib/api";
 import { alias, count, plural, rupees, sentence, signed, TIERS, words } from "../lib/format";
+import { RangeBar } from "./Creators";
 import { Mark } from "./Mark";
 import { outvoted, REASONS, split } from "./NotPicked";
 
@@ -113,6 +114,16 @@ export function Inspector({ plan, id, minFit, minSteady, busy, onBack, onDrop, o
           {w}
         </p>
       ))}
+      {chosen && (
+        <section className="reach">
+          <h3>About {count(chosen.predicted_views.median)} views</h3>
+          <RangeBar range={chosen.predicted_views} max={chosen.predicted_views.high} />
+          <p>
+            <span>{count(chosen.predicted_views.low)} at the low end</span>
+            <span>{count(chosen.predicted_views.high)} at the high end</span>
+          </p>
+        </section>
+      )}
       {chosen && (
         <section>
           <h3>What each post adds per rupee</h3>

@@ -1,4 +1,19 @@
-import { Dumbbell, GraduationCap, Laugh, Scissors, Smartphone, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import {
+  Baby,
+  Dumbbell,
+  GraduationCap,
+  Laugh,
+  Plane,
+  Scissors,
+  Shirt,
+  Smartphone,
+  Sofa,
+  Sparkles,
+  UserRound,
+  Utensils,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 const SUBJECTS: [RegExp, LucideIcon][] = [
   [/fitness/i, Dumbbell],
@@ -7,6 +22,12 @@ const SUBJECTS: [RegExp, LucideIcon][] = [
   [/grooming/i, Scissors],
   [/tech|gadget/i, Smartphone],
   [/beauty|skin/i, Sparkles],
+  [/home|interior/i, Sofa],
+  [/food/i, Utensils],
+  [/fashion/i, Shirt],
+  [/travel/i, Plane],
+  [/finance/i, Wallet],
+  [/parenting/i, Baby],
 ];
 
 /** A face for an anonymous creator: their subject, ringed by product fit (outer) and steadiness (inner). */

@@ -2,20 +2,41 @@ import { useEffect, useState } from "react";
 import { compare, type Baseline, type Plan } from "../lib/api";
 import { count, plural } from "../lib/format";
 
+const cache = new Map<string, Promise<Baseline>>();
+
+/** The comparison for one plan, worked out once. */
+export function versus(plan: string): Promise<Baseline> {
+  let answer = cache.get(plan);
+  if (!answer) {
+    answer = compare(plan);
+    answer.catch(() => cache.delete(plan));
+    cache.set(plan, answer);
+  }
+  return answer;
+}
+
 /** Our plan against simply buying the biggest names with the same money. */
 export function Versus({ plan }: { plan: Plan }) {
   const [data, setData] = useState<Baseline | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    compare(plan.plan_id)
+    setFailed(false);
+    versus(plan.plan_id)
       .then((d) => live && setData(d))
-      .catch(() => {}); // Optional section: the plan stands without it.
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
   }, [plan]);
 
-  if (!data?.plan || !data.baseline) return null;
+  if (failed) return <p className="muted">The comparison didn't load. Your plan is not affected. Open this tab again to retry.</p>;
+  if (!data?.plan || !data.baseline)
+    return (
+      <p className="muted" role="status">
+        Pricing the biggest names with the same budget…
+      </p>
+    );
   const rows = [
     { label: "Views", ours: data.plan.expected_views.median, theirs: data.baseline.expected_views.median },
     {

@@ -22,7 +22,7 @@ interface Node {
   guarded: boolean;
 }
 
-const failsAt = (codes: string[]) =>
+export const failsAt = (codes: string[]) =>
   codes.includes("HIGH_ANOMALY_FLAG") || codes.includes("SAFETY_GATE_FAILED")
     ? 1
     : codes.includes("RELIABILITY_BELOW_MIN")

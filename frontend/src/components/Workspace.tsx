@@ -1,21 +1,25 @@
-import { ArrowLeft, Plus, Redo2, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus, Redo2, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { calm, useTween } from "../hooks/useTween";
 import { asProblem, getCurve, merge, revise, type Campaign, type Curve, type Patch, type Plan, type Problem } from "../lib/api";
 import { alias, count, plural, rupees, sentence, shortRupees, words } from "../lib/format";
 import { GOALS } from "../lib/goals";
+import { KINDS } from "../lib/kinds";
 import { Controls, type Strictness } from "./Controls";
 import { Creators, RangeBar } from "./Creators";
-import { DecisionMap } from "./DecisionMap";
+import { DecisionMap, failsAt } from "./DecisionMap";
 import { Dock } from "./Dock";
 import { Inspector } from "./Inspector";
 import { Logo } from "./Logo";
 import { NotPicked } from "./NotPicked";
 import { Trouble } from "./Trouble";
-import { Versus } from "./Versus";
+import { Versus, versus } from "./Versus";
 
 const GEO: Record<string, string> = { IN: "India", GLOBAL: "Anywhere" };
-const TABS = { picked: "Picked", left: "Left out", versus: "Compare", notes: "Notes" };
+/** One question per view, so nobody meets the whole analysis at once. */
+const VIEWS = { plan: "The plan", why: "Why these creators", change: "Change the plan" };
+type View = keyof typeof VIEWS;
+const TABS = { left: "Left out", versus: "Compare", notes: "Notes" };
 type Tab = keyof typeof TABS;
 /** Fingers scroll the page over the map, so there the sliders do this job. */
 const canDrag = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -31,11 +35,13 @@ interface PlanProps {
   onNew: (p: Plan) => void;
   /** One step back: to the brief, still filled in. */
   onBack: () => void;
+  /** Make the plan again for the followers of another kind of creator. */
+  onKind: (kind: string) => void;
   onHome: () => void;
 }
 
-/** The plan as a place to work: controls, map and evidence on one screen. */
-export function Workspace({ campaign, versions, index, arriving, pool, onVersion, onNew, onBack, onHome }: PlanProps) {
+/** The plan: first the answer, then why, then what to change. */
+export function Workspace({ campaign, versions, index, arriving, pool, onVersion, onNew, onBack, onKind, onHome }: PlanProps) {
   const plan = versions[index];
   const s = plan.summary;
   const [preview, setPreview] = useState<{ budget: number; views: number } | null>(null);
@@ -44,8 +50,13 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
   const [problem, setProblem] = useState<{ p: Problem; retry?: (patch: Patch) => void } | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [look, setLook] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("picked");
+  const [tab, setTab] = useState<Tab>("left");
   const [strict, setStrict] = useState<Strictness | null>(null);
+  const [view, setView] = useState<View>("plan");
+  // The map tells its story once, the first time a new plan is explained.
+  const [story, setStory] = useState(arriving && versions.length === 1);
+  // Until someone opens another part, the button that leads there draws the eye.
+  const [explored, setExplored] = useState(!arriving);
   const panel = useRef<HTMLDivElement>(null);
   const goal = plan.objective_mode ?? campaign.campaign_spec.objective?.mode;
   const [said, setSaid] = useState("");
@@ -127,6 +138,23 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
   const fresh = new Set(plan.delta_vs_parent?.creators_added ?? []);
   const flags = plan.provenance_flags;
 
+  const go = (to: View) => {
+    if (view === "why") setStory(false);
+    setView(to);
+    setExplored(true);
+    setLook(null);
+    setActive(null);
+    setStrict(null);
+    panel.current?.scrollTo(0, 0);
+    scrollTo(0, 0);
+  };
+  // Work out the comparison while the map is being read, so its tab opens at once.
+  useEffect(() => {
+    if (view === "why") versus(plan.plan_id).catch(() => {});
+  }, [view, plan.plan_id]);
+  const considered = plan.allocations.length + plan.exclusions.length;
+  const suitable = plan.allocations.length + plan.exclusions.filter((e) => failsAt(e.reason_codes) > 3).length;
+
   const see = (id: string | null) => {
     setLook(id);
     setActive(null);
@@ -149,6 +177,8 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
     s.creators_selected > 4 && `Use at most ${s.creators_selected - 1} creators`,
     biggest?.includes("#") && `Drop ${biggest}`,
   ].filter(Boolean) as string[];
+  // Set when the product is not one we know, so the kind of creator was our choice.
+  const guessed = campaign.inferred_defaults.find((d) => d.field === "product_category");
   const understood = [
     spec.product_category && sentence(spec.product_category),
     spec.target_audience?.persona !== "general_consumers" && spec.target_audience?.persona && sentence(spec.target_audience.persona),
@@ -156,14 +186,20 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
     plural(spec.campaign_duration_weeks ?? 4, "week"),
   ].filter(Boolean) as string[];
 
+  const back = look ? (view === "why" ? "Back to the map" : "Back to the list") : view !== "plan" ? "Back to the plan" : "Back to your brief";
+  // Looser checks let in creators from other subjects, so say so and offer the way back.
+  const asked = versions[0].limits;
+  const looser =
+    asked && plan.limits && plan.limits.min_brand_fit < asked.min_brand_fit - 0.02 ? asked.min_brand_fit : null;
+
   return (
     <div className="plan">
       <header className="top">
         <button
           className="step-back"
-          aria-label={look ? "Back to the list of creators" : "Back to your brief"}
-          title={look ? "Back to the list" : "Back to your brief"}
-          onClick={() => (look ? see(null) : onBack())}
+          aria-label={back}
+          title={back}
+          onClick={() => (look ? see(null) : view !== "plan" ? go("plan") : onBack())}
         >
           <ArrowLeft size={21} aria-hidden="true" />
         </button>
@@ -173,6 +209,13 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
         <p className="glance" title={campaign.raw_brief}>
           {campaign.raw_brief}
         </p>
+        <nav className="views" aria-label="Parts of this plan">
+          {(Object.keys(VIEWS) as View[]).map((v) => (
+            <button key={v} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}>
+              {VIEWS[v]}
+            </button>
+          ))}
+        </nav>
         {versions.length > 1 && (
           <div className="history" role="group" aria-label="Versions of this plan">
             <button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={index === 0} onClick={() => step(-1)}>
@@ -181,16 +224,6 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
             <button aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={index === versions.length - 1} onClick={() => step(1)}>
               <Redo2 size={19} aria-hidden="true" />
             </button>
-            {versions.map((v, i) => (
-              <button
-                key={v.plan_id}
-                aria-pressed={i === index}
-                onClick={() => (onVersion(i), setSaid(""))}
-                title={`Version ${i + 1}: ${rupees(v.summary.budget_inr)}, about ${count(v.summary.expected_views.median)} views`}
-              >
-                {i + 1}
-              </button>
-            ))}
           </div>
         )}
         <button
@@ -210,48 +243,7 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
         </button>
       </header>
 
-      <main className="desk" data-busy={busy}>
-        <Controls
-          plan={plan}
-          goal={goal}
-          curve={curve}
-          curveId={curveId}
-          budget={budget}
-          busy={busy}
-          strict={strict ?? { fit: minFit, steady: minSteady }}
-          onStrict={setStrict}
-          preview={preview}
-          onPreview={setPreview}
-          onChange={(patch) => void change({ patch })}
-        />
-
-        <section className="centre" aria-label="Decision map">
-          <DecisionMap
-            plan={plan}
-            minFit={minFit}
-            minSteady={minSteady}
-            strict={strict}
-            pool={pool}
-            play={arriving && versions.length === 1}
-            active={active ?? look}
-            onHover={setActive}
-            onLook={see}
-            onDrop={drop}
-            onAdd={(id) => add(id, false)}
-            onStrict={plan.limits && canDrag ? setStrict : undefined}
-            onSettle={(patch) => void change({ patch })}
-          />
-          <Dock
-            busy={busy}
-            said={said}
-            trouble={problem && <Trouble {...problem} onClose={() => setProblem(null)} />}
-            ideas={ideas}
-            onSay={(text, done) => void change({ revision_prompt: text }, done)}
-            onUndo={index > 0 ? () => step(-1) : undefined}
-            onDismiss={() => setSaid("")}
-          />
-        </section>
-
+      <main className="desk" data-busy={busy} data-view={view}>
         <section className="verdict" aria-label="Forecast">
           <h1>
             <span>{rupees(Math.round(budget / 1000) * 1000)} could bring about</span> {count(views)} views
@@ -263,24 +255,107 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
               <span>{count(s.expected_views.high)} at the high end</span>
             </p>
           </div>
+          {view === "plan" && (
+            <>
+              <p className="because">
+                We checked {plural(considered, "creator")}. {suitable} suit your product and passed every check. These{" "}
+                {s.creators_selected} make your budget go furthest.
+              </p>
+              <div className="next">
+                <button className="main" data-hint={!explored || undefined} onClick={() => go("why")}>
+                  See why these {s.creators_selected}
+                  <ArrowRight size={20} aria-hidden="true" />
+                </button>
+                <button className="second" onClick={() => go("change")}>
+                  Change the plan
+                </button>
+              </div>
+            </>
+          )}
         </section>
+
+        {view === "change" && (
+          <Controls
+            plan={plan}
+            goal={goal}
+            curve={curve}
+            curveId={curveId}
+            budget={budget}
+            busy={busy}
+            strict={strict ?? { fit: minFit, steady: minSteady }}
+            onStrict={setStrict}
+            preview={preview}
+            onPreview={setPreview}
+            onChange={(patch) => void change({ patch })}
+          />
+        )}
+
+        {view === "why" && (
+          <section className="centre" aria-label="Decision map">
+            <DecisionMap
+              plan={plan}
+              minFit={minFit}
+              minSteady={minSteady}
+              strict={strict}
+              pool={pool}
+              play={story}
+              active={active ?? look}
+              onHover={setActive}
+              onLook={see}
+              onDrop={drop}
+              onAdd={(id) => add(id, false)}
+              onStrict={plan.limits && canDrag ? setStrict : undefined}
+              onSettle={(patch) => void change({ patch })}
+            />
+          </section>
+        )}
 
         <section className="panel" ref={panel} aria-label="Evidence">
           {look ? (
             <Inspector key={look + plan.plan_id} plan={plan} id={look} minFit={minFit} minSteady={minSteady} busy={busy} onBack={() => see(null)} onDrop={drop} onAdd={add} />
           ) : (
             <>
-              <div className="tabs" role="group" aria-label="Evidence">
-                {(Object.keys(TABS) as Tab[]).map((k) => (
-                  <button key={k} aria-pressed={tab === k} onClick={() => (setTab(k), panel.current?.scrollTo(0, 0))}>
-                    {TABS[k]}
-                  </button>
-                ))}
-              </div>
-              {tab === "picked" && (
+              {view === "why" && (
+                <div className="tabs" role="group" aria-label="Evidence">
+                  {(Object.keys(TABS) as Tab[]).map((k) => (
+                    <button key={k} aria-pressed={tab === k} onClick={() => (setTab(k), panel.current?.scrollTo(0, 0))}>
+                      {TABS[k]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {view !== "why" && (
                 <>
+                  {guessed && (
+                    <div className="ruling guess">
+                      <p>{guessed.reason}</p>
+                      <label>
+                        Look among
+                        <select value={String(guessed.value)} disabled={busy} onChange={(e) => onKind(e.target.value)}>
+                          {Object.entries(KINDS).map(([k, label]) => (
+                            <option key={k} value={k}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                  {looser && (
+                    <div className="ruling guess">
+                      <p>
+                        You lowered product fit from {Math.round(looser * 100)} to {Math.round(minFit * 100)}, so creators
+                        from other subjects can appear here.
+                      </p>
+                      <button className="put-back" disabled={busy} onClick={() => void change({ patch: { min_brand_fit: looser } })}>
+                        Set it back to {Math.round(looser * 100)}
+                      </button>
+                    </div>
+                  )}
+                  <h2>{view === "plan" ? "Who to pay" : "Who gets paid now"}</h2>
                   <p className="muted">
-                    {plural(s.creators_selected, "creator")}, {plural(s.total_posts, "post")}, {plural(spec.campaign_duration_weeks ?? 4, "week")}
+                    {plural(s.creators_selected, "creator")}, {plural(s.total_posts, "post")}, {plural(spec.campaign_duration_weeks ?? 4, "week")}.
+                    Choose anyone to see their numbers.
                   </p>
                   <Creators allocations={plan.allocations} active={active} fresh={fresh} onHover={setActive} onLook={see} />
                   <button className="quiet" onClick={() => download(plan)}>
@@ -288,15 +363,15 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
                   </button>
                 </>
               )}
-              {tab === "left" && <NotPicked plan={plan} onHover={setActive} onLook={see} />}
-              {tab === "versus" && <Versus plan={plan} />}
-              {tab === "notes" && (
+              {view === "why" && tab === "left" && <NotPicked plan={plan} onHover={setActive} onLook={see} />}
+              {view === "why" && tab === "versus" && <Versus plan={plan} />}
+              {view === "why" && tab === "notes" && (
                 <div className="notes">
                   <h2>What I understood</h2>
                   <p>{understood.join(", ")}.</p>
                   <ul>
                     {campaign.inferred_defaults
-                      .filter((d) => d.field !== "platforms")
+                      .filter((d) => d.field !== "platforms" && d.field !== "product_category")
                       .map((d) => (
                         <li key={d.field}>{d.reason}</li>
                       ))}
@@ -323,6 +398,16 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
             </>
           )}
         </section>
+
+        <Dock
+          busy={busy}
+          said={said}
+          trouble={problem && <Trouble {...problem} onClose={() => setProblem(null)} />}
+          ideas={ideas}
+          onSay={(text, done) => void change({ revision_prompt: text }, done)}
+          onUndo={index > 0 ? () => step(-1) : undefined}
+          onDismiss={() => setSaid("")}
+        />
       </main>
     </div>
   );
