@@ -26,6 +26,7 @@ All engineering specifications, architecture diagrams, contracts, data provenanc
 | [EXECUTION_PLAN.md](EXECUTION_PLAN.md) | 15-day plan, phase gates M0–M13, Hours 0–48 launch, MUST HAVE vs. STRETCH, Risk Register (16 risks), AI coding & Git workflow | All |
 | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | 120-second demo video storyline (unclear goal → confident decision) & 5-page PDF report structure | M3 + M1 |
 | [MEMBER_1_GUIDE.md](MEMBER_1_GUIDE.md) | Standalone execution guide for Member 1 | M1 |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Production plan: Neon + Cloud Run setup, real-data loading, retention jobs, rollback, Check 4 reproduction | M2 |
 | [MEMBER_2_GUIDE.md](MEMBER_2_GUIDE.md) | Standalone execution guide for Member 2 | M2 |
 | [MEMBER_3_GUIDE.md](MEMBER_3_GUIDE.md) | Standalone execution guide for Member 3 | M3 |
 

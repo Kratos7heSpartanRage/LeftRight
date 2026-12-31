@@ -177,6 +177,15 @@ erDiagram
 
 > Note: Count check — if including an optional `topic_catalog` table for FK normalization (`TOPIC_TRENDS` has composite unique key `(topic_slug, geo_code, week_start)`), keep `CREATORS.primary_topic_slug` aligned with `topic_catalog` or enforce via application/check rule during the Day-2 Alembic migration. The 12 entity boxes above + `topic_catalog` = **13 normalized tables**.
 
+### Columns added in migration `0001`
+
+| Table | Column(s) | Why |
+| :--- | :--- | :--- |
+| `creators` | `is_simulated`, `is_active`, `median_recent_views` | Keep simulated and real pools apart; Regime C pricing |
+| `topic_trends` | `is_simulated` | Real data replaces demo rows |
+| `campaigns` / `campaign_specs` | `parser_latency_ms`, `spec_json`, `parse_meta_json` | Return the full parsed spec; `budget_inr` is NULL until a follow-up is answered |
+| `optimization_runs` | `root_plan_id`, `config_json`, `response_json`, `evidence_snapshot_json`, `evidence_expires_at` | Revisions reuse the root plan's evidence; retention applies to plans too |
+
 ---
 
 ## 2. Required Composite Indexes
@@ -215,4 +224,4 @@ CREATE INDEX idx_allocations_plan
 
 - **Zero PII**: Never store creator emails, phone numbers, viewer usernames, or raw comment handles.
 - **Pseudonymization**: Hash every external channel ID via `HMAC-SHA256(PSEUDONYM_SALT, platform_channel_id)` before DB insert; expose only pseudonymous IDs (`cr_in_001`, `cr_yn_0421`) and anonymized persona aliases in APIs and reports.
-- **30-Day TTL Purge**: Stamp all YouTube API rows with `fetched_at` and `expires_at = fetched_at + INTERVAL '30 days'`. Run `make purge-yt` (`uv run python -m pipelines.compliance.purge_expired_youtube`) periodically to refresh or delete rows where `expires_at < NOW()`, upholding YouTube API Developer Policies Section III.E.4.
+- **30-Day TTL Purge**: Stamp all YouTube API rows with `fetched_at` and `expires_at = fetched_at + INTERVAL '30 days'`. Expired creators are hidden from planning immediately, and plans built on expired evidence return HTTP 410. Run `make purge-yt` (`uv run python -m pipelines.compliance.purge_expired_youtube`) periodically to refresh or delete rows where `expires_at < NOW()`, upholding YouTube API Developer Policies Section III.E.4.

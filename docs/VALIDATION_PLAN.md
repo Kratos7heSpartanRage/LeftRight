@@ -72,6 +72,39 @@ make eval-check4
 #   --out ../evaluation/validation_check_4.json
 ```
 
+### Check 4 Results
+
+Source: `evaluation/validation_check_4.json`. Pooled lift in realized views [95% paired bootstrap CI], MILP plan vs.
+baseline. "All cells" relaxes the minimum-creator rule to 1, so that all 28 campaigns count; the default rule skips
+infeasible ones, which flatters the plan. **Quote both columns together.**
+
+| Budget | Regime | Baseline | Default rule | All 28 cells |
+|---|---|---|---|---|
+| ₹10L | A | Most-followed, 1 post | +306% [+6, +1359], 18 cells | +108% [−40, +535] |
+| ₹10L | A | Most-followed, 3 posts | +277% [−2, +1174], 18 cells | +97% [−42, +470] |
+| ₹10L | B | Most-followed, 1 post | +226% [+34, +933], 18 cells | +144% [+3, +469] |
+| ₹10L | B | Most-followed, 3 posts | +226% [+34, +933], 18 cells | +143% [+3, +470] |
+| ₹10L | C | Most-followed, 1 post | +15% [−26, +99], 23 cells | +15% [−24, +89] |
+| ₹10L | C | Most-followed, 3 posts | −31% [−59, +40], 23 cells | −31% [−60, +26] |
+| ₹6L | A | Most-followed, 1 post | +127% [+6, +362], 23 cells | +85% [−14, +266] |
+| ₹6L | A | Most-followed, 3 posts | +126% [+6, +362], 23 cells | +84% [−14, +264] |
+| ₹6L | B | Most-followed, 1 post | +148% [−21, +778], 23 cells | +79% [−39, +414] |
+| ₹6L | B | Most-followed, 3 posts | +118% [−21, +525], 23 cells | +62% [−39, +308] |
+| ₹6L | C | Most-followed, 1 post | +28% [−5, +76], 27 cells | +29% [−5, +73] |
+| ₹6L | C | Most-followed, 3 posts | −31% [−60, +25], 27 cells | −31% [−61, +22] |
+
+What this supports:
+
+- When price follows followers (A, B), the plan's estimated views are higher than the most-followed baseline's, but the
+  intervals are wide. On all cells only ₹10L regime B excludes zero.
+- When price follows past views (C), there is no demonstrated advantage. The 3-post baseline has the higher estimate,
+  partly because it spends 94–96% of the budget and the plan 78–83%.
+- The LightGBM forecast adds little here: the same optimizer fed each creator's recent median views gets within
+  −1% to +7% pooled, and 0% in the median cell.
+
+The run uses a locally rebuilt subset (103,716 posts, 169 creators), not the one behind the committed Checks 1–3. The
+JSON's `limitations` list has the other caveats.
+
 ---
 
 ## Mandatory Non-Causal Disclaimer (Required in PDF Report & README)

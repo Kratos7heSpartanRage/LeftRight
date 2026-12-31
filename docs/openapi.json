@@ -1,0 +1,3918 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Spend It Right API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/campaigns/parse": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Parse Campaign",
+        "operationId": "parseCampaign",
+        "parameters": [
+          {
+            "name": "x-demo-workspace-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Workspace-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}": {
+      "get": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Get Campaign",
+        "operationId": "getCampaign",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trends": {
+      "get": {
+        "tags": [
+          "trends"
+        ],
+        "summary": "Get Trends",
+        "operationId": "getTrends",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "beauty_skincare",
+                    "campus_lifestyle",
+                    "fitness_wellness",
+                    "mens_grooming",
+                    "comedy_entertainment",
+                    "tech_gadgets",
+                    "food_beverage",
+                    "fashion_apparel",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "horizon_weeks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "default": 4,
+              "title": "Horizon Weeks"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/intel/predict": {
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Predict Intel",
+        "operationId": "predictIntel",
+        "parameters": [
+          {
+            "name": "x-demo-workspace-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Workspace-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntelPredictRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelPredictResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/auditor/assess": {
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Assess Creators",
+        "operationId": "assessCreators",
+        "parameters": [
+          {
+            "name": "x-demo-workspace-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Workspace-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}/plans": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Generate Plan",
+        "operationId": "generatePlan",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "name": "x-demo-workspace-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Workspace-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}/plans/stream": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Stream Plan",
+        "description": "Generate a plan and report each stage as it really finishes.\n\nEvents: ``stage`` (``{stage, ms, ...facts}``), then ``done`` (``{plan_id}``) or ``problem`` (the\nsame document the plain endpoint returns). Read the plan with ``GET /plans/{plan_id}``.",
+        "operationId": "streamPlan",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "name": "x-demo-workspace-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Workspace-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Progress events",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{plan_id}/budget-curve": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Get Budget Curve",
+        "operationId": "getBudgetCurve",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetCurveResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{plan_id}": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Get Plan",
+        "operationId": "getPlan",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{plan_id}/explain/{creator_id}": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Explain Creator",
+        "operationId": "explainCreator",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "creator_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Creator Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{plan_id}/revise": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Revise Plan",
+        "operationId": "revisePlan",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "x-demo-workspace-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Workspace-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluations/baseline-compare": {
+      "post": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Compare Baseline",
+        "operationId": "compareBaseline",
+        "parameters": [
+          {
+            "name": "x-demo-workspace-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Workspace-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaselineCompareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineCompareResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Workspace key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clarification required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Evidence expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or infeasible request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Health",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Ready",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Ready"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Allocation": {
+        "properties": {
+          "creator_id": {
+            "type": "string",
+            "title": "Creator Id"
+          },
+          "display_alias": {
+            "type": "string",
+            "title": "Display Alias"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "nano",
+              "micro",
+              "mid_tier",
+              "macro",
+              "mega",
+              "unknown"
+            ],
+            "title": "Tier"
+          },
+          "posts_allocated": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Posts Allocated"
+          },
+          "allocated_spend_inr": {
+            "type": "integer",
+            "title": "Allocated Spend Inr"
+          },
+          "budget_share_pct": {
+            "type": "number",
+            "title": "Budget Share Pct"
+          },
+          "predicted_views": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "predicted_engagement": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "trend_evidence": {
+            "$ref": "#/components/schemas/TrendEvidence"
+          },
+          "audit_evidence": {
+            "$ref": "#/components/schemas/AuditEvidence"
+          },
+          "slot_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SlotEvidence"
+            },
+            "type": "array",
+            "title": "Slot Evidence"
+          },
+          "feature_drivers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Feature Drivers"
+          },
+          "guardrail_overridden": {
+            "type": "boolean",
+            "title": "Guardrail Overridden",
+            "default": false
+          },
+          "cold_start": {
+            "type": "boolean",
+            "title": "Cold Start",
+            "default": false
+          },
+          "deterministic_rationale": {
+            "type": "string",
+            "title": "Deterministic Rationale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creator_id",
+          "display_alias",
+          "tier",
+          "posts_allocated",
+          "allocated_spend_inr",
+          "budget_share_pct",
+          "predicted_views",
+          "predicted_engagement",
+          "trend_evidence",
+          "audit_evidence",
+          "slot_evidence",
+          "deterministic_rationale"
+        ],
+        "title": "Allocation"
+      },
+      "AnomalyIndicator": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "observed": {
+            "type": "number",
+            "title": "Observed"
+          },
+          "tier_median": {
+            "type": "number",
+            "title": "Tier Median"
+          },
+          "z_score": {
+            "type": "number",
+            "title": "Z Score"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "metric",
+          "observed",
+          "tier_median",
+          "z_score"
+        ],
+        "title": "AnomalyIndicator"
+      },
+      "AuditEvidence": {
+        "properties": {
+          "brand_fit": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Brand Fit"
+          },
+          "reliability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Reliability"
+          },
+          "anomaly_severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Anomaly Severity"
+          },
+          "safety_pass": {
+            "type": "boolean",
+            "title": "Safety Pass",
+            "default": true
+          },
+          "anomaly_indicators": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyIndicator"
+            },
+            "type": "array",
+            "title": "Anomaly Indicators"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "brand_fit",
+          "reliability",
+          "anomaly_severity"
+        ],
+        "title": "AuditEvidence"
+      },
+      "AuditRequest": {
+        "properties": {
+          "brief_text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Brief Text"
+          },
+          "product_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Product Keywords"
+          },
+          "creator_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Creator Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "brief_text",
+          "creator_ids"
+        ],
+        "title": "AuditRequest"
+      },
+      "AuditResponse": {
+        "properties": {
+          "auditor_version": {
+            "type": "string",
+            "title": "Auditor Version"
+          },
+          "assessments": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorAudit"
+            },
+            "type": "array",
+            "title": "Assessments"
+          },
+          "dropped_creator_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dropped Creator Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "auditor_version",
+          "assessments"
+        ],
+        "title": "AuditResponse"
+      },
+      "BaselineCompareRequest": {
+        "properties": {
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "check4": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Check4Selector"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BaselineCompareRequest"
+      },
+      "BaselineCompareResponse": {
+        "properties": {
+          "comparison_type": {
+            "type": "string",
+            "enum": [
+              "predicted_plan",
+              "historical_backtest"
+            ],
+            "title": "Comparison Type"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline_creators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Baseline Creators"
+          },
+          "lift_pct": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Lift Pct"
+          },
+          "backtest": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "comparison_type",
+          "disclaimer"
+        ],
+        "title": "BaselineCompareResponse"
+      },
+      "BudgetCurveResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "title": "Plan Id"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_id",
+          "points",
+          "disclaimer"
+        ],
+        "title": "BudgetCurveResponse"
+      },
+      "BudgetPoint": {
+        "properties": {
+          "budget_inr": {
+            "type": "integer",
+            "title": "Budget Inr"
+          },
+          "feasible": {
+            "type": "boolean",
+            "title": "Feasible"
+          },
+          "total_spend_inr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Spend Inr"
+          },
+          "creators_selected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creators Selected"
+          },
+          "total_posts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Posts"
+          },
+          "expected_views": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_engagement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "budget_inr",
+          "feasible"
+        ],
+        "title": "BudgetPoint",
+        "description": "The best plan at one budget, re-solved on the same evidence."
+      },
+      "CampaignDetail": {
+        "properties": {
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "parser_source": {
+            "type": "string",
+            "title": "Parser Source"
+          },
+          "parser_latency_ms": {
+            "type": "integer",
+            "title": "Parser Latency Ms"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready_to_optimize",
+              "needs_clarification"
+            ],
+            "title": "Status"
+          },
+          "raw_brief": {
+            "type": "string",
+            "title": "Raw Brief"
+          },
+          "campaign_spec": {
+            "$ref": "#/components/schemas/CampaignSpec"
+          },
+          "inferred_defaults": {
+            "items": {
+              "$ref": "#/components/schemas/InferredDefault"
+            },
+            "type": "array",
+            "title": "Inferred Defaults"
+          },
+          "follow_up_questions": {
+            "items": {
+              "$ref": "#/components/schemas/FollowUpQuestion"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Follow Up Questions"
+          },
+          "parser_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parser Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "plan_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "parser_source",
+          "parser_latency_ms",
+          "status",
+          "raw_brief",
+          "campaign_spec",
+          "inferred_defaults",
+          "follow_up_questions",
+          "created_at",
+          "plan_ids"
+        ],
+        "title": "CampaignDetail"
+      },
+      "CampaignResponse": {
+        "properties": {
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "parser_source": {
+            "type": "string",
+            "title": "Parser Source"
+          },
+          "parser_latency_ms": {
+            "type": "integer",
+            "title": "Parser Latency Ms"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready_to_optimize",
+              "needs_clarification"
+            ],
+            "title": "Status"
+          },
+          "raw_brief": {
+            "type": "string",
+            "title": "Raw Brief"
+          },
+          "campaign_spec": {
+            "$ref": "#/components/schemas/CampaignSpec"
+          },
+          "inferred_defaults": {
+            "items": {
+              "$ref": "#/components/schemas/InferredDefault"
+            },
+            "type": "array",
+            "title": "Inferred Defaults"
+          },
+          "follow_up_questions": {
+            "items": {
+              "$ref": "#/components/schemas/FollowUpQuestion"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Follow Up Questions"
+          },
+          "parser_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parser Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "parser_source",
+          "parser_latency_ms",
+          "status",
+          "raw_brief",
+          "campaign_spec",
+          "inferred_defaults",
+          "follow_up_questions"
+        ],
+        "title": "CampaignResponse"
+      },
+      "CampaignSpec": {
+        "properties": {
+          "brand_positioning": {
+            "type": "string",
+            "title": "Brand Positioning",
+            "default": "mass_market"
+          },
+          "product_category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beauty_skincare",
+                  "campus_lifestyle",
+                  "fitness_wellness",
+                  "mens_grooming",
+                  "comedy_entertainment",
+                  "tech_gadgets",
+                  "food_beverage",
+                  "fashion_apparel",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Category"
+          },
+          "product_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Product Keywords"
+          },
+          "target_audience": {
+            "$ref": "#/components/schemas/TargetAudience"
+          },
+          "budget_inr": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Inr"
+          },
+          "campaign_duration_weeks": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Campaign Duration Weeks",
+            "default": 4
+          },
+          "platforms": {
+            "items": {
+              "type": "string",
+              "const": "youtube"
+            },
+            "type": "array",
+            "title": "Platforms",
+            "default": [
+              "youtube"
+            ]
+          },
+          "objective": {
+            "$ref": "#/components/schemas/Objective"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/Constraints"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CampaignSpec"
+      },
+      "Check4Selector": {
+        "properties": {
+          "budget_inr": {
+            "type": "integer",
+            "maximum": 50000000.0,
+            "minimum": 50000.0,
+            "title": "Budget Inr",
+            "default": 1000000
+          },
+          "pricing_regime": {
+            "type": "string",
+            "enum": [
+              "india_2026_midmarket",
+              "india_2026_agency_premium",
+              "india_2026_view_linear"
+            ],
+            "title": "Pricing Regime",
+            "default": "india_2026_midmarket"
+          },
+          "cutoff": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Check4Selector"
+      },
+      "Clarifications": {
+        "properties": {
+          "budget_inr": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Inr"
+          },
+          "product_category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beauty_skincare",
+                  "campus_lifestyle",
+                  "fitness_wellness",
+                  "mens_grooming",
+                  "comedy_entertainment",
+                  "tech_gadgets",
+                  "food_beverage",
+                  "fashion_apparel",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Category"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Clarifications",
+        "description": "Manager answers to follow-up questions; these always win over parsed values."
+      },
+      "Constraints": {
+        "properties": {
+          "min_brand_fit": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Brand Fit",
+            "default": 0.7
+          },
+          "min_reliability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Reliability",
+            "default": 0.75
+          },
+          "avoid_high_anomaly": {
+            "type": "boolean",
+            "title": "Avoid High Anomaly",
+            "default": true
+          },
+          "max_single_creator_budget_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Single Creator Budget Share",
+            "default": 0.35
+          },
+          "min_creators": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Min Creators",
+            "default": 4
+          },
+          "max_creators": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Max Creators",
+            "default": 10
+          },
+          "max_posts_per_creator": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Max Posts Per Creator",
+            "default": 3
+          },
+          "min_rising_topic_budget_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Rising Topic Budget Share",
+            "default": 0.6
+          },
+          "force_include_creator_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Force Include Creator Ids"
+          },
+          "force_exclude_creator_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Force Exclude Creator Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Constraints"
+      },
+      "Counterfactual": {
+        "properties": {
+          "feasible": {
+            "type": "boolean",
+            "title": "Feasible"
+          },
+          "required_spend_inr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Spend Inr"
+          },
+          "displaced_creators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Displaced Creators"
+          },
+          "added_creators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added Creators"
+          },
+          "post_reductions": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Post Reductions"
+          },
+          "median_views_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Views Delta"
+          },
+          "median_engagement_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Engagement Delta"
+          },
+          "new_cpm_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Cpm Inr"
+          },
+          "new_cpe_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Cpe Inr"
+          },
+          "requires_guardrail_override": {
+            "type": "boolean",
+            "title": "Requires Guardrail Override",
+            "default": false
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "feasible",
+          "summary"
+        ],
+        "title": "Counterfactual"
+      },
+      "CreatorAudit": {
+        "properties": {
+          "creator_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Creator Id"
+          },
+          "reliability_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Reliability Score"
+          },
+          "anomaly_severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Anomaly Severity"
+          },
+          "brand_fit_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Brand Fit Score"
+          },
+          "safety_pass": {
+            "type": "boolean",
+            "title": "Safety Pass"
+          },
+          "anomaly_indicators": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyIndicator"
+            },
+            "type": "array",
+            "title": "Anomaly Indicators"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creator_id",
+          "reliability_score",
+          "anomaly_severity",
+          "brand_fit_score",
+          "safety_pass"
+        ],
+        "title": "CreatorAudit"
+      },
+      "CreatorPrediction": {
+        "properties": {
+          "creator_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Creator Id"
+          },
+          "pred_views_low": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pred Views Low"
+          },
+          "pred_views_med": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pred Views Med"
+          },
+          "pred_views_high": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pred Views High"
+          },
+          "pred_eng_low": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pred Eng Low"
+          },
+          "pred_eng_med": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pred Eng Med"
+          },
+          "pred_eng_high": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pred Eng High"
+          },
+          "uncertainty_score": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Uncertainty Score"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "feature_cutoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Feature Cutoff At"
+          },
+          "top_feature_drivers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Feature Drivers"
+          },
+          "sample_posts_used": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Posts Used"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creator_id",
+          "pred_views_low",
+          "pred_views_med",
+          "pred_views_high",
+          "pred_eng_low",
+          "pred_eng_med",
+          "pred_eng_high",
+          "uncertainty_score",
+          "model_version",
+          "feature_cutoff_at"
+        ],
+        "title": "CreatorPrediction"
+      },
+      "Exclusion": {
+        "properties": {
+          "creator_id": {
+            "type": "string",
+            "title": "Creator Id"
+          },
+          "display_alias": {
+            "type": "string",
+            "title": "Display Alias"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "nano",
+              "micro",
+              "mid_tier",
+              "macro",
+              "mega",
+              "unknown"
+            ],
+            "title": "Tier"
+          },
+          "exclusion_type": {
+            "type": "string",
+            "enum": [
+              "guardrail",
+              "economic_tradeoff",
+              "manager_override"
+            ],
+            "title": "Exclusion Type"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Codes"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "agent_disagreement": {
+            "type": "boolean",
+            "title": "Agent Disagreement",
+            "default": false
+          },
+          "supported_by": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "trend_scout",
+                "influencer_intel"
+              ]
+            },
+            "type": "array",
+            "title": "Supported By",
+            "description": "Agents in favour of a creator the Auditor held back."
+          },
+          "trend_evidence": {
+            "$ref": "#/components/schemas/TrendEvidence"
+          },
+          "audit_evidence": {
+            "$ref": "#/components/schemas/AuditEvidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creator_id",
+          "display_alias",
+          "tier",
+          "exclusion_type",
+          "reason_codes",
+          "detail",
+          "trend_evidence",
+          "audit_evidence"
+        ],
+        "title": "Exclusion"
+      },
+      "ExplainResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "title": "Plan Id"
+          },
+          "creator_id": {
+            "type": "string",
+            "title": "Creator Id"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          },
+          "exclusion_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclusion Type"
+          },
+          "allocation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Allocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exclusion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Exclusion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counterfactual_if_forced": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counterfactual"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counterfactual_if_removed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counterfactual"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_id",
+          "creator_id",
+          "selected"
+        ],
+        "title": "ExplainResponse"
+      },
+      "FollowUpQuestion": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "budget_inr",
+              "product_category"
+            ],
+            "title": "Field"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "options": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "question",
+          "options"
+        ],
+        "title": "FollowUpQuestion"
+      },
+      "GeneratePlanRequest": {
+        "properties": {
+          "override_constraints": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "include_narrative": {
+            "type": "boolean",
+            "title": "Include Narrative",
+            "default": true
+          },
+          "pricing_regime": {
+            "type": "string",
+            "enum": [
+              "india_2026_midmarket",
+              "india_2026_agency_premium",
+              "india_2026_view_linear"
+            ],
+            "title": "Pricing Regime",
+            "default": "india_2026_midmarket"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GeneratePlanRequest"
+      },
+      "InferredDefault": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "value",
+          "reason"
+        ],
+        "title": "InferredDefault"
+      },
+      "IntelPredictRequest": {
+        "properties": {
+          "creator_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Creator Ids"
+          },
+          "feature_cutoff_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Cutoff At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creator_ids"
+        ],
+        "title": "IntelPredictRequest"
+      },
+      "IntelPredictResponse": {
+        "properties": {
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorPrediction"
+            },
+            "type": "array",
+            "title": "Predictions"
+          },
+          "dropped_creator_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dropped Creator Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "predictions"
+        ],
+        "title": "IntelPredictResponse"
+      },
+      "Interval": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Low"
+          },
+          "median": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Median"
+          },
+          "high": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "median",
+          "high"
+        ],
+        "title": "Interval"
+      },
+      "Narrative": {
+        "properties": {
+          "narrator_model": {
+            "type": "string",
+            "title": "Narrator Model"
+          },
+          "grounding_verified": {
+            "type": "boolean",
+            "title": "Grounding Verified"
+          },
+          "executive_summary": {
+            "type": "string",
+            "title": "Executive Summary"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "narrator_model",
+          "grounding_verified",
+          "executive_summary"
+        ],
+        "title": "Narrative"
+      },
+      "Objective": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "balanced",
+              "max_reach",
+              "max_engagement",
+              "trend_focused"
+            ],
+            "title": "Mode",
+            "default": "balanced"
+          },
+          "weight_reach": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight Reach",
+            "default": 0.5
+          },
+          "weight_engagement": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight Engagement",
+            "default": 0.5
+          },
+          "risk_aversion_lambda": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Risk Aversion Lambda",
+            "default": 0.35
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Objective"
+      },
+      "ParseRequest": {
+        "properties": {
+          "brief": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Brief"
+          },
+          "clarifications": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Clarifications"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "title": "ParseRequest"
+      },
+      "PlanDelta": {
+        "properties": {
+          "spend_delta_inr": {
+            "type": "integer",
+            "title": "Spend Delta Inr"
+          },
+          "views_median_delta": {
+            "type": "number",
+            "title": "Views Median Delta"
+          },
+          "eng_median_delta": {
+            "type": "number",
+            "title": "Eng Median Delta"
+          },
+          "creators_added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Creators Added"
+          },
+          "creators_dropped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Creators Dropped"
+          },
+          "post_count_changes": {
+            "additionalProperties": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "object",
+            "title": "Post Count Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spend_delta_inr",
+          "views_median_delta",
+          "eng_median_delta",
+          "creators_added",
+          "creators_dropped",
+          "post_count_changes"
+        ],
+        "title": "PlanDelta"
+      },
+      "PlanLimits": {
+        "properties": {
+          "min_brand_fit": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Brand Fit"
+          },
+          "min_reliability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Reliability"
+          },
+          "min_creators": {
+            "type": "integer",
+            "title": "Min Creators"
+          },
+          "max_creators": {
+            "type": "integer",
+            "title": "Max Creators"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_brand_fit",
+          "min_reliability",
+          "min_creators",
+          "max_creators"
+        ],
+        "title": "PlanLimits",
+        "description": "The limits this version was solved under, after every change so far."
+      },
+      "PlanPatch": {
+        "properties": {
+          "budget_inr": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Inr"
+          },
+          "min_creators": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Creators"
+          },
+          "max_creators": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Creators"
+          },
+          "objective_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "balanced",
+                  "max_reach",
+                  "max_engagement",
+                  "trend_focused"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Mode"
+          },
+          "min_brand_fit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Brand Fit"
+          },
+          "min_reliability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Reliability"
+          },
+          "max_single_creator_budget_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Single Creator Budget Share"
+          },
+          "min_rising_topic_budget_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Rising Topic Budget Share"
+          },
+          "force_include_creator_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Force Include Creator Ids"
+          },
+          "force_exclude_creator_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Force Exclude Creator Ids"
+          },
+          "override_guardrails": {
+            "type": "boolean",
+            "title": "Override Guardrails",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlanPatch",
+        "description": "Partial change; omitted fields keep the parent's value."
+      },
+      "PlanResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "title": "Plan Id"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "parent_plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Plan Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "optimal",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "objective_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "balanced",
+                  "max_reach",
+                  "max_engagement",
+                  "trend_focused"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Mode"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPatch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What this version changed, as understood from the request."
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanLimits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent on older stored plans."
+          },
+          "solver_metadata": {
+            "$ref": "#/components/schemas/SolverMetadata"
+          },
+          "provenance_flags": {
+            "$ref": "#/components/schemas/ProvenanceFlags"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PlanSummary"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "type": "array",
+            "title": "Allocations"
+          },
+          "exclusions": {
+            "items": {
+              "$ref": "#/components/schemas/Exclusion"
+            },
+            "type": "array",
+            "title": "Exclusions"
+          },
+          "narrative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Narrative"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delta_vs_parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanDelta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_id",
+          "campaign_id",
+          "version",
+          "parent_plan_id",
+          "status",
+          "created_at",
+          "solver_metadata",
+          "provenance_flags",
+          "summary",
+          "allocations",
+          "exclusions"
+        ],
+        "title": "PlanResponse"
+      },
+      "PlanSummary": {
+        "properties": {
+          "budget_inr": {
+            "type": "integer",
+            "title": "Budget Inr"
+          },
+          "total_spend_inr": {
+            "type": "integer",
+            "title": "Total Spend Inr"
+          },
+          "unspent_inr": {
+            "type": "integer",
+            "title": "Unspent Inr"
+          },
+          "budget_utilization_pct": {
+            "type": "number",
+            "title": "Budget Utilization Pct"
+          },
+          "creators_selected": {
+            "type": "integer",
+            "title": "Creators Selected"
+          },
+          "total_posts": {
+            "type": "integer",
+            "title": "Total Posts"
+          },
+          "expected_views": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "expected_engagement": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "estimated_cpm_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cpm Inr"
+          },
+          "estimated_cpe_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cpe Inr"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "budget_inr",
+          "total_spend_inr",
+          "unspent_inr",
+          "budget_utilization_pct",
+          "creators_selected",
+          "total_posts",
+          "expected_views",
+          "expected_engagement",
+          "estimated_cpm_inr",
+          "estimated_cpe_inr"
+        ],
+        "title": "PlanSummary"
+      },
+      "Problem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "instance": {
+            "type": "string",
+            "title": "Instance"
+          },
+          "error_code": {
+            "type": "string",
+            "title": "Error Code"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "error_code"
+        ],
+        "title": "Problem",
+        "description": "RFC 7807 problem document."
+      },
+      "ProvenanceFlags": {
+        "properties": {
+          "predictions_source": {
+            "type": "string",
+            "title": "Predictions Source"
+          },
+          "auditor_source": {
+            "type": "string",
+            "title": "Auditor Source"
+          },
+          "trends_simulated": {
+            "type": "boolean",
+            "title": "Trends Simulated"
+          },
+          "creators_are_simulated": {
+            "type": "boolean",
+            "title": "Creators Are Simulated"
+          },
+          "pricing_is_simulated": {
+            "type": "boolean",
+            "const": true,
+            "title": "Pricing Is Simulated",
+            "default": true
+          },
+          "pricing_regime": {
+            "type": "string",
+            "enum": [
+              "india_2026_midmarket",
+              "india_2026_agency_premium",
+              "india_2026_view_linear"
+            ],
+            "title": "Pricing Regime"
+          },
+          "degraded_agents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Degraded Agents"
+          },
+          "relaxed_defaults": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Relaxed Defaults"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "predictions_source",
+          "auditor_source",
+          "trends_simulated",
+          "creators_are_simulated",
+          "pricing_regime"
+        ],
+        "title": "ProvenanceFlags"
+      },
+      "RevisePlanRequest": {
+        "properties": {
+          "revision_prompt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Prompt"
+          },
+          "patch": {
+            "$ref": "#/components/schemas/PlanPatch"
+          },
+          "include_narrative": {
+            "type": "boolean",
+            "title": "Include Narrative",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RevisePlanRequest"
+      },
+      "SlotEvidence": {
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "title": "Slot"
+          },
+          "cost_inr": {
+            "type": "integer",
+            "title": "Cost Inr"
+          },
+          "marginal_utility_per_lakh": {
+            "type": "number",
+            "title": "Marginal Utility Per Lakh"
+          },
+          "purchased": {
+            "type": "boolean",
+            "title": "Purchased"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slot",
+          "cost_inr",
+          "marginal_utility_per_lakh",
+          "purchased",
+          "reason"
+        ],
+        "title": "SlotEvidence"
+      },
+      "SolverMetadata": {
+        "properties": {
+          "solver": {
+            "type": "string",
+            "title": "Solver",
+            "default": "scipy_highs"
+          },
+          "solve_time_ms": {
+            "type": "number",
+            "title": "Solve Time Ms"
+          },
+          "mip_gap": {
+            "type": "number",
+            "title": "Mip Gap"
+          },
+          "utopia_views_eff": {
+            "type": "number",
+            "title": "Utopia Views Eff"
+          },
+          "utopia_eng_eff": {
+            "type": "number",
+            "title": "Utopia Eng Eff"
+          },
+          "pareto_reach_pct": {
+            "type": "number",
+            "title": "Pareto Reach Pct"
+          },
+          "pareto_engagement_pct": {
+            "type": "number",
+            "title": "Pareto Engagement Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "solve_time_ms",
+          "mip_gap",
+          "utopia_views_eff",
+          "utopia_eng_eff",
+          "pareto_reach_pct",
+          "pareto_engagement_pct"
+        ],
+        "title": "SolverMetadata"
+      },
+      "TargetAudience": {
+        "properties": {
+          "age_band": {
+            "type": "string",
+            "title": "Age Band",
+            "default": "18-34"
+          },
+          "persona": {
+            "type": "string",
+            "title": "Persona",
+            "default": "general_consumers"
+          },
+          "geo_country": {
+            "type": "string",
+            "title": "Geo Country",
+            "default": "IN"
+          },
+          "geo_tiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Geo Tiers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TargetAudience"
+      },
+      "TopicTrend": {
+        "properties": {
+          "topic_slug": {
+            "type": "string",
+            "title": "Topic Slug"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "rising",
+              "stable",
+              "declining"
+            ],
+            "title": "Direction"
+          },
+          "forecast_growth_pct": {
+            "type": "number",
+            "title": "Forecast Growth Pct"
+          },
+          "pi80_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pi80 Low"
+          },
+          "pi80_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pi80 High"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 0.95,
+            "minimum": 0.15,
+            "title": "Confidence"
+          },
+          "multiplier": {
+            "type": "number",
+            "maximum": 1.35,
+            "minimum": 0.75,
+            "title": "Multiplier"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "weeks_used": {
+            "type": "integer",
+            "title": "Weeks Used"
+          },
+          "last_observed_week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Observed Week"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated",
+            "default": false
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale",
+            "default": false
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "topic_slug",
+          "direction",
+          "forecast_growth_pct",
+          "pi80_low",
+          "pi80_high",
+          "confidence",
+          "multiplier",
+          "method",
+          "weeks_used",
+          "last_observed_week",
+          "sources"
+        ],
+        "title": "TopicTrend"
+      },
+      "TrendEvidence": {
+        "properties": {
+          "topic_slug": {
+            "type": "string",
+            "title": "Topic Slug"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "rising",
+              "stable",
+              "declining"
+            ],
+            "title": "Direction"
+          },
+          "forecast_growth_pct": {
+            "type": "number",
+            "title": "Forecast Growth Pct"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "multiplier": {
+            "type": "number",
+            "title": "Multiplier"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "topic_slug",
+          "direction",
+          "forecast_growth_pct",
+          "confidence",
+          "multiplier"
+        ],
+        "title": "TrendEvidence"
+      },
+      "TrendsResponse": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "horizon_weeks": {
+            "type": "integer",
+            "title": "Horizon Weeks"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "trends": {
+            "items": {
+              "$ref": "#/components/schemas/TopicTrend"
+            },
+            "type": "array",
+            "title": "Trends"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "Data sources: Google Trends (geo=IN); Wikimedia Pageviews (CC0); YouTube topic velocity."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "horizon_weeks",
+          "as_of",
+          "trends"
+        ],
+        "title": "TrendsResponse"
+      }
+    }
+  }
+}

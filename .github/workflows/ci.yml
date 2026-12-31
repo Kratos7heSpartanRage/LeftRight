@@ -65,21 +65,24 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
-      - name: Mypy strict check (schemas & optimizer)
+          uv run ruff check --config pyproject.toml ../pipelines/compliance ../pipelines/etl/trend_store.py ../pipelines/etl/wikimedia_trends.py ../pipelines/etl/gtrends_csv_load.py ../pipelines/etl/load_corpus.py ../pipelines/etl/embed_creators.py
+      - name: Mypy strict check
         if: steps.check.outputs.exists == 'true'
         working-directory: backend
-        run: uv run mypy app/schemas app/services/optimizer
+        run: uv run mypy app
       - name: Dependency vulnerability scan (pip-audit)
         if: steps.check.outputs.exists == 'true'
         working-directory: backend
-        run: uv run pip-audit
+        # CVE-2026-92786 (LightGBM <=4.7.0, no fixed release): needs a malicious model file. We load only
+        # our own artifact, pinned by INTEL_ARTIFACT_SHA256. Remove this once a fix ships.
+        run: uv run pip-audit --ignore-vuln CVE-2026-92786
       - name: Alembic upgrade head
         if: steps.check.outputs.exists == 'true'
         working-directory: backend
         env:
           DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/spend_it_right
           DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/spend_it_right
-        run: uv run alembic upgrade head
+        run: uv run alembic upgrade head && uv run alembic check
       - name: Run pytest
         if: steps.check.outputs.exists == 'true'
         working-directory: backend
@@ -88,7 +91,7 @@ jobs:
           DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/spend_it_right
           INTEL_ADAPTER: mock
           AUDITOR_ADAPTER: mock
-        run: uv run pytest
+        run: uv run pytest -n auto
       - name: OpenAPI schema drift check
         if: steps.check.outputs.exists == 'true'
         working-directory: backend
@@ -97,6 +100,19 @@ jobs:
             uv run python -c "import json; from app.main import app; print(json.dumps(app.openapi(), indent=2))" > /tmp/openapi_live.json
             diff -u ../docs/openapi.json /tmp/openapi_live.json
           fi
+
+  container:
+    name: Backend image builds, migrates and serves a plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack
+        run: docker compose up -d --build --wait --wait-timeout 180 backend
+      - name: Smoke test
+        run: python3 backend/scripts/smoke.py http://localhost:8000
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
 
   frontend:
     name: Frontend Checks (Activates when frontend/package.json exists)

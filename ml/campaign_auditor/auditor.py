@@ -62,8 +62,9 @@ class CampaignAuditor:
         )
 
         assessments: list[AuditAssessment] = []
-        for creator, (fit_score, fit_method) in zip(creators, fit_scores):
-            reliability, severity, indicators = self.anomaly_scorer.score(creator)
+        decisions = self.anomaly_scorer.decisions(creators)
+        for creator, (fit_score, fit_method), decision in zip(creators, fit_scores, decisions):
+            reliability, severity, indicators = self.anomaly_scorer.score(creator, decision)
             safety_pass, matched_terms = check_brand_safety(
                 creator.sample_text,
                 custom_blocklist=self.custom_safety_blocklist,

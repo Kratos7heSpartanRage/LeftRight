@@ -1,0 +1,13 @@
+**
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/alembic.ini
+!backend/alembic
+!backend/app
+!ml
+!pipelines
+!evaluation/*.json
+**/__pycache__
+**/*.parquet
+**/*.joblib
+**/tests

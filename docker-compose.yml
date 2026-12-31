@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: spend_it_right
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -16,24 +16,39 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate: # One-shot: schema plus idempotent seed.
+    build: &backend_build
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+    environment:
+      DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@postgres:5432/spend_it_right
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    build: *backend_build
     container_name: encode-backend
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/spend_it_right
       DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@postgres:5432/spend_it_right
     ports:
-      - "8000:8000"
+      - "${BACKEND_HOST_PORT:-8000}:8080"
     depends_on:
-      postgres:
-        condition: service_healthy
-    volumes:
-      - ./backend/app:/app/app
-      - ./data:/data
+      migrate:
+        condition: service_completed_successfully
+    volumes: # Used only by the `local` adapters; never baked into the image (YouTube TTL).
+      - ./data/processed:/srv/data/processed:ro
+      - ./ml/influencer_intel/artifacts:/srv/ml/influencer_intel/artifacts:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/ready', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   frontend:
     image: node:22-alpine
@@ -41,7 +56,7 @@ services:
     working_dir: /app
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     environment:
-      VITE_API_BASE_URL: http://localhost:8000
+      VITE_API_BASE_URL: http://localhost:${BACKEND_HOST_PORT:-8000}
     ports:
       - "5173:5173"
     volumes:

@@ -1,632 +1,431 @@
+import { ArrowRight, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Checks } from "./components/Checks";
+import { Example } from "./components/Example";
+import { Field } from "./components/Field";
+import { Logo } from "./components/Logo";
+import { Trouble } from "./components/Trouble";
+import { Workspace } from "./components/Workspace";
+import { calm } from "./hooks/useTween";
 import {
-  AlertTriangle,
-  ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  HelpCircle,
-  Scale,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  X,
-} from "lucide-react";
-import { useState } from "react";
-import {
-  PLAN_S1_BALANCED_10L,
-  PLAN_S2_BALANCED_6L,
-  PLAN_S3_REACH_10L,
-  SIMULATED_DEFAULT_BRIEF,
-  TOP_FOLLOWED_BASELINE,
-  formatCompact,
-  formatInr,
-} from "./data/simulatedPlans";
-import type { ExcludedCreator, ObjectiveMode, PlanSnapshot } from "./types/campaign";
+  asProblem,
+  getCampaign,
+  getPlan,
+  getReady,
+  merge,
+  parseBrief,
+  streamPlan,
+  type Campaign,
+  type Patch,
+  type Plan,
+  type Problem,
+  type StageEvent,
+} from "./lib/api";
+import { count, plural, rupees, sentence, shortRupees, words } from "./lib/format";
+import { forget, readRecents, remember } from "./lib/recents";
 
-type Stage = "brief" | "clarify" | "plan";
+const EXAMPLES: [string, string][] = [
+  ["Sunscreen, ₹10 lakh", "Launching a premium sunscreen for college students in India. Budget ₹10 lakh."],
+  ["Earbuds, ₹8 lakh", "Promote budget wireless earbuds to students. We have ₹8 lakh."],
+  ["Web series, ₹12 lakh", "A new comedy web series, and we want as many views as possible for ₹12 lakh."],
+  ["Protein powder", "Protein powder for people who work out at home"],
+];
+/** How many dots to draw until the real size of the pool is known. */
+const DOTS = 780;
+
+type Stages = Partial<Record<StageEvent["stage"], StageEvent>>;
+type View = "home" | "working" | "plan";
+
+const planIdFromUrl = () => location.hash.match(/^#\/plan\/([\w-]+)$/)?.[1];
 
 export default function App() {
-  const [stage, setStage] = useState<Stage>("brief");
-  const [brief, setBrief] = useState(SIMULATED_DEFAULT_BRIEF);
-  const [budgetInr, setBudgetInr] = useState<1000000 | 600000>(1000000);
-  const [objective, setObjective] = useState<ObjectiveMode>("balanced");
-  const [expandedCreator, setExpandedCreator] = useState<string | null>("cr_in_005");
-  const [showBaseline, setShowBaseline] = useState(false);
-  const [pushbackCreator, setPushbackCreator] = useState<ExcludedCreator | null>(null);
-  const [overrideWarningId, setOverrideWarningId] = useState<string | null>(null);
+  const [view, setView] = useState<View>(planIdFromUrl() ? "working" : "home");
+  const [brief, setBrief] = useState("");
+  const [campaign, setCampaign] = useState<Campaign | null>(null);
+  const [stages, setStages] = useState<Stages>({});
+  const [versions, setVersions] = useState<Plan[]>([]);
+  const [index, setIndex] = useState(0);
+  const [problem, setProblem] = useState<{ p: Problem; retry?: (patch: Patch) => void } | null>(null);
+  const [pool, setPool] = useState<{ n: number; simulated: boolean } | null>(null);
+  const [arriving, setArriving] = useState(false);
+  const run = useRef(0);
 
-  const activePlan: PlanSnapshot =
-    budgetInr === 600000
-      ? PLAN_S2_BALANCED_6L
-      : objective === "max_reach"
-        ? PLAN_S3_REACH_10L
-        : PLAN_S1_BALANCED_10L;
+  useEffect(() => {
+    getReady()
+      .then((r) => setPool({ n: +r.creators, simulated: r.intel_adapter === "mock" }))
+      .catch(() => {});
+  }, []);
 
-  const isAdaptedFromS1 = budgetInr === 600000;
-  const maxViewHigh = Math.max(...activePlan.allocations.map((a) => a.views.high), 1);
+  const open = useCallback(async (id: string) => {
+    const mine = ++run.current;
+    setProblem(null);
+    setStages({});
+    setView("working");
+    try {
+      const plan = await getPlan(id);
+      const c = await getCampaign(plan.campaign_id);
+      if (mine !== run.current) return;
+      setCampaign(c);
+      setBrief(c.raw_brief);
+      setVersions([plan]);
+      setArriving(false);
+      setIndex(0);
+      setView("plan");
+    } catch (e) {
+      if (mine !== run.current) return;
+      setProblem({ p: asProblem(e) });
+      setView("home");
+      history.replaceState(null, "", " ");
+    }
+  }, []);
 
-  const handleAnalyzeBrief = () => {
-    const mentionsBudget = /₹|rs\.?|inr|lakh|lac|crore|\b6l\b|\b10l\b/i.test(brief);
-    setStage(mentionsBudget ? "plan" : "clarify");
+  const home = useCallback(() => {
+    run.current++;
+    if (location.hash) history.pushState(null, "", location.pathname);
+    setView("home");
+    setCampaign(null);
+    setProblem(null);
+    scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      const id = planIdFromUrl();
+      if (id) void open(id);
+      else home();
+    };
+    if (planIdFromUrl()) sync();
+    addEventListener("popstate", sync);
+    return () => removeEventListener("popstate", sync);
+  }, [open, home]);
+
+  const generate = async (c: Campaign, override?: Patch) => {
+    const mine = ++run.current;
+    setProblem(null);
+    setStages({});
+    setView("working");
+    try {
+      const id = await streamPlan(c.campaign_id, override, (e) => {
+        if (mine === run.current) setStages((s) => ({ ...s, [e.stage]: e }));
+      });
+      const [plan] = await Promise.all([
+        getPlan(id),
+        // Let the chosen dots finish growing; the plan is loading meanwhile.
+        new Promise((r) => setTimeout(r, calm() ? 0 : 1100)),
+      ]);
+      if (mine !== run.current) return;
+      remember(plan, c.raw_brief);
+      history.pushState(null, "", `#/plan/${plan.plan_id}`);
+      scrollTo(0, 0);
+      setVersions([plan]);
+      setArriving(true);
+      setIndex(0);
+      setView("plan");
+    } catch (e) {
+      if (mine !== run.current) return;
+      setProblem({ p: asProblem(e), retry: (patch) => void generate(c, merge(override ?? {}, patch)) });
+      setView("home");
+    }
+  };
+
+  const submit = async (text: string, answers?: { budget_inr?: number; product_category?: string }) => {
+    const mine = ++run.current;
+    setProblem(null);
+    try {
+      const c = await parseBrief(text, answers as Parameters<typeof parseBrief>[1]);
+      if (mine !== run.current) return;
+      setCampaign(c);
+      if (c.status === "ready_to_optimize") await generate(c);
+    } catch (e) {
+      if (mine === run.current) setProblem({ p: asProblem(e) });
+    }
+  };
+
+  const addVersion = (plan: Plan) => {
+    setVersions((v) => [...v.slice(0, index + 1), plan]);
+    setIndex(index + 1);
+    remember(plan, campaign!.raw_brief);
+    history.replaceState(null, "", `#/plan/${plan.plan_id}`);
+  };
+  const goTo = (i: number) => {
+    setIndex(i);
+    history.replaceState(null, "", `#/plan/${versions[i].plan_id}`);
+  };
+
+  if (view === "plan" && campaign && versions[index])
+    return (
+      <Workspace
+        campaign={campaign}
+        versions={versions}
+        index={index}
+        arriving={arriving}
+        pool={pool?.n}
+        onVersion={goTo}
+        onNew={addVersion}
+        onBack={home}
+        onHome={() => (setBrief(""), home())}
+      />
+    );
+  const working = view === "working";
+  return (
+    <>
+      <div className="field stage">
+        {/* One canvas for both screens, so the ₹ itself becomes the creators being checked. */}
+        <Field
+          mode={working ? "working" : "home"}
+          total={pool?.n || DOTS}
+          eligible={stages.guardrails?.eligible}
+          chosen={stages.optimizer?.creators}
+        />
+        {working ? (
+          <Working brief={brief} stages={stages} onCancel={home} />
+        ) : (
+          <Home
+            brief={brief}
+            setBrief={(b) => (setBrief(b), setCampaign(null), setProblem(null))}
+            campaign={campaign}
+            problem={problem}
+            pool={pool}
+            onSubmit={submit}
+            onOpen={(id) => (history.pushState(null, "", `#/plan/${id}`), void open(id))}
+          />
+        )}
+      </div>
+      {!working && (
+        <>
+          <Example />
+          <Checks />
+          <footer className="band about closing">
+            <div>
+              <h2>What this can't tell you</h2>
+              <ul>
+                <li>What a creator will actually charge. Prices here are simulated.</li>
+                <li>How many people will buy. It forecasts views and engagement, not sales.</li>
+                <li>An exact number. View counts swing a lot, so you always see the range.</li>
+              </ul>
+            </div>
+            <button
+              className="main"
+              onClick={() => {
+                scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
+                document.getElementById("brief")?.focus({ preventScroll: true });
+              }}
+            >
+              Describe your launch
+              <ArrowRight size={20} aria-hidden="true" />
+            </button>
+          </footer>
+        </>
+      )}
+    </>
+  );
+}
+
+interface HomeProps {
+  brief: string;
+  setBrief: (b: string) => void;
+  campaign: Campaign | null;
+  problem: { p: Problem; retry?: (patch: Patch) => void } | null;
+  pool: { n: number; simulated: boolean } | null;
+  onSubmit: (brief: string, answers?: { budget_inr?: number; product_category?: string }) => Promise<void>;
+  onOpen: (id: string) => void;
+}
+
+/** The question is whose followers to reach, so the choices are named after people, not products. */
+const AUDIENCES: Record<string, string> = {
+  campus_lifestyle: "Students",
+  tech_gadgets: "Tech fans",
+  fitness_wellness: "Fitness fans",
+  beauty_skincare: "Skincare and beauty fans",
+  mens_grooming: "Men into grooming and style",
+  comedy_entertainment: "Comedy fans",
+};
+
+function Home({ brief, setBrief, campaign, problem, pool, onSubmit, onOpen }: HomeProps) {
+  const [recents, setRecents] = useState(readRecents);
+  const [busy, setBusy] = useState(false);
+  const [answers, setAnswers] = useState<{ budget_inr?: number; product_category?: string }>({});
+  const input = useRef<HTMLTextAreaElement>(null);
+  const questions = campaign?.status === "needs_clarification" ? campaign.follow_up_questions : [];
+
+  const go = async (next = answers) => {
+    if (!brief.trim()) return input.current?.focus();
+    setBusy(true);
+    await onSubmit(brief.trim(), next);
+    setBusy(false);
+  };
+  const answer = (field: string, value: string | number) => {
+    const next = { ...answers, [field]: value };
+    setAnswers(next);
+    if (questions.every((q) => q.field in next)) void go(next);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div>
-              <h1 className="text-sm font-semibold leading-tight">Spend It Right</h1>
-              <p className="text-[11px] text-slate-500">
-                EnCode 2027 · AI-Native Influencer Campaign Planner
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
-              Simulated Verification Mode (12-Creator Benchmark)
-            </span>
-            {stage !== "brief" && (
-              <button
-                onClick={() => {
-                  setStage("brief");
-                  setPushbackCreator(null);
-                  setOverrideWarningId(null);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                New Brief
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-5 py-8">
-        {/* STEP 1: Unclear Goal Entry */}
-        {stage === "brief" && (
-          <section className="mx-auto max-w-2xl py-8">
-            <div className="mb-6 text-center">
-              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                One-Way Numerical Firewall Active
-              </span>
-              <h2 className="text-3xl font-bold tracking-tight text-slate-900">
-                Describe your launch goal.
-              </h2>
-              <p className="mt-2 text-sm text-slate-600">
-                No filters or spreadsheets. Three coordinated agents converge into one optimal,
-                auditable spending plan — and ask only what is actually missing.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <label className="mb-2 block text-xs font-medium text-slate-600">
-                Plain-language campaign brief
-              </label>
-              <textarea
-                value={brief}
-                onChange={(e) => setBrief(e.target.value)}
-                rows={4}
-                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
-                placeholder="e.g., Launching a sunscreen for college students in India..."
-              />
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-slate-500">
-                  Prices are explicitly simulated across Indian 2026 rate regimes.
-                </span>
-                <button
-                  onClick={handleAnalyzeBrief}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-                >
-                  Plan My Campaign
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+    <main className="home">
+      <div className="ask-side">
+        <p className="mark">
+          <Logo />
+        </p>
+        <h1>Know which creators deserve your budget</h1>
+        <p className="lead">Describe your launch. You get one plan: who to pay, how much, and why.</p>
+        <form
+          className="brief"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void go();
+          }}
+        >
+          <label htmlFor="brief" className="sr">
+            Your launch, in your own words
+          </label>
+          <textarea
+            id="brief"
+            ref={input}
+            autoFocus
+            rows={3}
+            maxLength={2000}
+            value={brief}
+            placeholder="A sunscreen for college students. We have ₹10 lakh."
+            onChange={(e) => (setBrief(e.target.value), setAnswers({}))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void go();
+              }
+            }}
+          />
+          {questions.map((q) => (
+            <fieldset key={q.field} className="question">
+              <legend>{q.question}</legend>
+              <div className="picks">
+                {q.options.map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    aria-pressed={answers[q.field] === o}
+                    onClick={() => answer(q.field, o)}
+                  >
+                    {typeof o === "number" ? rupees(o) : (AUDIENCES[o] ?? sentence(o))}
+                  </button>
+                ))}
+                {q.field === "budget_inr" && <OtherBudget onPick={(n) => answer("budget_inr", n)} />}
               </div>
-            </div>
+            </fieldset>
+          ))}
+          {questions.length === 0 && (
+            <button className="main" disabled={busy}>
+              {busy ? "Reading your brief…" : "Make my plan"}
+              <ArrowRight size={20} aria-hidden="true" />
+            </button>
+          )}
+        </form>
+        {problem && <Trouble {...problem} />}
+        {!brief && (
+          <div className="examples">
+            <span>Try</span>
+            {EXAMPLES.map(([label, text]) => (
+              <button key={label} onClick={() => (setBrief(text), input.current?.focus())}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {recents.length > 0 && !brief && (
+          <section className="recents">
+            <h2>Pick up where you left off</h2>
+            <ul>
+              {recents.map((r) => (
+                <li key={r.planId}>
+                  <button onClick={() => onOpen(r.planId)}>
+                    <b>{r.brief}</b>
+                    <small>
+                      {shortRupees(r.budget)} for about {count(r.views)} views
+                    </small>
+                  </button>
+                  <button className="x" aria-label={`Remove “${r.brief}” from this list`} onClick={() => setRecents(forget(r.planId))}>
+                    <X size={18} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
-
-        {/* STEP 2: Selective Clarification (Only Blocking Question) */}
-        {stage === "clarify" && (
-          <section className="mx-auto max-w-2xl py-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex items-center gap-2 text-xs font-medium text-indigo-700">
-                <Sparkles className="h-4 w-4" />
-                Parsed Intent & Safe Defaults Applied
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  "Category: beauty_skincare",
-                  "Audience: 18–24 college students (IN)",
-                  "Platform: YouTube (default)",
-                  "Duration: 4 weeks (default)",
-                  "Objective: Balanced 50/50",
-                  "Suspicious-Engagement Guardrail: ON",
-                ].map((chip) => (
-                  <span
-                    key={chip}
-                    className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
-
-              <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
-                <p className="text-sm font-semibold text-slate-900">
-                  One quick blocking question before running the optimizer:
-                </p>
-                <p className="mt-1 text-sm text-slate-700">What is your total campaign budget?</p>
-                <div className="mt-3.5 flex flex-wrap gap-3">
-                  <button
-                    onClick={() => {
-                      setBudgetInr(1000000);
-                      setObjective("balanced");
-                      setStage("plan");
-                    }}
-                    className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-                  >
-                    ₹10,00,000 (Recommended)
-                  </button>
-                  <button
-                    onClick={() => {
-                      setBudgetInr(600000);
-                      setObjective("balanced");
-                      setStage("plan");
-                    }}
-                    className="rounded-xl border border-indigo-300 bg-white px-5 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
-                  >
-                    ₹6,00,000
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* STEP 3: Three-Agent Convergence & Optimal Plan Canvas */}
-        {stage === "plan" && (
-          <div className="space-y-6">
-            {/* Interactive What-If Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Live Budget
-                </span>
-                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
-                  <button
-                    onClick={() => setBudgetInr(1000000)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                      budgetInr === 1000000
-                        ? "bg-white text-indigo-700 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    ₹10,00,000
-                  </button>
-                  <button
-                    onClick={() => {
-                      setBudgetInr(600000);
-                      setObjective("balanced");
-                    }}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                      budgetInr === 600000
-                        ? "bg-white text-indigo-700 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    ₹6,00,000 (Cut −40%)
-                  </button>
-                </div>
-
-                {budgetInr === 1000000 && (
-                  <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
-                    <button
-                      onClick={() => setObjective("balanced")}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                        objective === "balanced"
-                          ? "bg-white text-slate-900 shadow-sm"
-                          : "text-slate-600"
-                      }`}
-                    >
-                      Balanced (50/50)
-                    </button>
-                    <button
-                      onClick={() => setObjective("max_reach")}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                        objective === "max_reach"
-                          ? "bg-white text-slate-900 shadow-sm"
-                          : "text-slate-600"
-                      }`}
-                    >
-                      Reach-First (85/15)
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <button
-                onClick={() => setShowBaseline((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-                  showBaseline
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <Scale className="h-3.5 w-3.5" />
-                {showBaseline ? "Hide Baseline Comparison" : "Compare vs. Most-Followed"}
-              </button>
-            </div>
-
-            {/* Three-Agent Convergence Strip */}
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
-                  <TrendingUp className="h-4 w-4" />
-                  Trend Scout (Damped Holt)
-                </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-900">spf_pa_testing (+26.0%)</span> and{" "}
-                  <span className="font-semibold text-slate-900">
-                    invisible_gel_sunscreen (+24.0%)
-                  </span>{" "}
-                  rising with 80% bootstrap PIs.
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
-                  <BarChart3 className="h-4 w-4" />
-                  Influencer Intel (80% CQR)
-                </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  Predicts calibrated <span className="font-semibold">Low–Med–High</span> view &
-                  engagement intervals with downside risk adjustment (λ=0.35).
-                </p>
-              </div>
-              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-amber-800">
-                  <ShieldAlert className="h-4 w-4" />
-                  Campaign Auditor (Disagreement Settled)
-                </div>
-                <p className="mt-1 text-xs text-amber-900">
-                  Flagged <span className="font-semibold">CR-06</span> despite +29% trend momentum;
-                  hard reliability guardrail overrides predicted reach.
-                </p>
-              </div>
-            </div>
-
-            {/* Grounded Executive Narrative & KPI Strip */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-slate-900">{activePlan.label}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-                    <CheckCircle2 className="h-3 w-3" />
-                    HiGHS Optimal ({activePlan.solveTimeMs} ms)
-                  </span>
-                </div>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-                  Simulated Pricing · Numerical Firewall Verified
-                </span>
-              </div>
-
-              <p className="mb-5 rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">
-                {activePlan.executiveSummary}
-              </p>
-
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                <KpiCard
-                  label="Allocated Spend"
-                  value={formatInr(activePlan.spendInr)}
-                  sub={`${activePlan.utilizationPct}% utilized`}
-                />
-                <KpiCard
-                  label="Creators / Posts"
-                  value={`${activePlan.creatorsSelected} / ${activePlan.totalPosts}`}
-                  sub="Diversified portfolio"
-                />
-                <KpiCard
-                  label="Expected Views (Med)"
-                  value={formatCompact(activePlan.views.median)}
-                  sub={`${formatCompact(activePlan.views.low)}–${formatCompact(activePlan.views.high)}`}
-                />
-                <KpiCard
-                  label="Expected Eng (Med)"
-                  value={formatCompact(activePlan.engagement.median)}
-                  sub={`${formatCompact(activePlan.engagement.low)}–${formatCompact(activePlan.engagement.high)}`}
-                />
-                <KpiCard
-                  label="Efficiency (CPM / CPE)"
-                  value={`₹${activePlan.cpmInr.toFixed(0)} / ₹${activePlan.cpeInr.toFixed(2)}`}
-                  sub={
-                    isAdaptedFromS1
-                      ? "Δ vs ₹10L: −₹4,00,100 spend"
-                      : `Budget cap ${formatInr(activePlan.budgetInr)}`
-                  }
-                />
-              </div>
-
-              {/* Baseline Comparison Banner */}
-              {showBaseline && (
-                <div className="mt-5 grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 md:grid-cols-3">
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase text-emerald-800">
-                      vs. Most-Followed Baseline (₹10L)
-                    </p>
-                    <p className="mt-1 text-xs text-emerald-900">
-                      Naive top-followed buys CR-08, CR-06, CR-10, CR-07 (4 creators, ₹9,92,000):{" "}
-                      {formatCompact(TOP_FOLLOWED_BASELINE.viewsMedian)} views,{" "}
-                      {formatCompact(TOP_FOLLOWED_BASELINE.engMedian)} eng, CPE ₹
-                      {TOP_FOLLOWED_BASELINE.cpeInr.toFixed(2)}.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4 md:col-span-2 md:justify-end">
-                    <DeltaStat label="Median Views" value={`+${TOP_FOLLOWED_BASELINE.viewsGainPct}%`} />
-                    <DeltaStat label="Engagement" value={`+${TOP_FOLLOWED_BASELINE.engGainPct}%`} />
-                    <DeltaStat label="Cost / Eng" value={`−${TOP_FOLLOWED_BASELINE.cpeDropPct}%`} />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Selected Creators Allocation List */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Recommended Allocations ({activePlan.allocations.length} creators)
-              </h3>
-              {activePlan.allocations.map((c) => {
-                const isOpen = expandedCreator === c.creatorId;
-                const lowPct = (c.views.low / maxViewHigh) * 100;
-                const widthPct = Math.max(((c.views.high - c.views.low) / maxViewHigh) * 100, 4);
-                const medPct = (c.views.median / maxViewHigh) * 100;
-
-                return (
-                  <div
-                    key={c.creatorId}
-                    className="rounded-xl border border-slate-200 bg-white shadow-xs transition hover:border-slate-300"
-                  >
-                    <button
-                      onClick={() => setExpandedCreator(isOpen ? null : c.creatorId)}
-                      className="flex w-full flex-wrap items-center justify-between gap-4 px-4 py-3.5 text-left"
-                    >
-                      <div className="min-w-[210px]">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-indigo-700">
-                            {c.creatorId.toUpperCase()}
-                          </span>
-                          <span className="text-sm font-semibold text-slate-900">{c.alias}</span>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-600">
-                            {c.tier.replace("_", " ")}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span className="text-emerald-700">
-                            {c.topicSlug} ({c.trendGrowthPct > 0 ? "+" : ""}
-                            {c.trendGrowthPct}%)
-                          </span>
-                          <span>· Fit {c.brandFit.toFixed(2)}</span>
-                          <span>· Reliability {c.reliability.toFixed(2)}</span>
-                        </div>
-                      </div>
-
-                      <div className="hidden w-48 lg:block">
-                        <div className="mb-1 flex justify-between text-[10px] text-slate-500">
-                          <span>{formatCompact(c.views.low)}</span>
-                          <span className="font-semibold text-slate-700">
-                            {formatCompact(c.views.median)} med
-                          </span>
-                          <span>{formatCompact(c.views.high)}</span>
-                        </div>
-                        <div className="relative h-2 rounded-full bg-slate-100">
-                          <div
-                            className="absolute top-0 h-2 rounded-full bg-indigo-200"
-                            style={{ left: `${lowPct}%`, width: `${widthPct}%` }}
-                          />
-                          <div
-                            className="absolute -top-0.5 h-3 w-1 rounded-full bg-indigo-600"
-                            style={{ left: `${medPct}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-4 text-right">
-                        <div>
-                          <div className="text-sm font-bold text-slate-900">
-                            {formatInr(c.spendInr)}
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            {c.postsAllocated} post{c.postsAllocated > 1 ? "s" : ""} ·{" "}
-                            {c.budgetSharePct}% (sim.)
-                          </div>
-                        </div>
-                        {isOpen ? (
-                          <ChevronUp className="h-4 w-4 text-slate-400" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-slate-400" />
-                        )}
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs text-slate-700">
-                        <p className="font-medium text-slate-900">{c.rationale}</p>
-                        <ul className="mt-2 space-y-1 text-slate-600">
-                          {c.slotMarginalUtility.map((line) => (
-                            <li key={line}>• {line}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Guardrail Exclusion & Pushback Panel */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Filtered & Excluded Creators ({activePlan.exclusions.length}) — Click to Push Back
-              </h3>
-              <div className="grid gap-3 md:grid-cols-2">
-                {activePlan.exclusions.map((ex) => (
-                  <div
-                    key={ex.creatorId}
-                    className={`rounded-xl border p-4 ${
-                      ex.isAgentDisagreement
-                        ? "border-amber-300 bg-amber-50/70"
-                        : "border-slate-200 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-slate-700">
-                            {ex.creatorId.toUpperCase()}
-                          </span>
-                          <span className="text-sm font-semibold text-slate-900">{ex.alias}</span>
-                          {ex.isAgentDisagreement && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                              <AlertTriangle className="h-3 w-3" />
-                              Agent Disagreement
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1.5 text-xs text-slate-700">{ex.detail}</p>
-                      </div>
-                      <button
-                        onClick={() => setPushbackCreator(ex)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                      >
-                        <HelpCircle className="h-3.5 w-3.5" />
-                        Why not?
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
-
-      {/* Pushback / Counterfactual Drawer */}
-      {pushbackCreator && (
-        <div className="fixed inset-0 z-30 flex justify-end bg-slate-900/30 backdrop-blur-[1px]">
-          <div className="flex h-full w-full max-w-md flex-col bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-              <div>
-                <p className="font-mono text-xs font-semibold text-indigo-700">
-                  {pushbackCreator.creatorId.toUpperCase()} · COUNTERFACTUAL SWAP
-                </p>
-                <h4 className="mt-0.5 text-lg font-bold text-slate-900">
-                  {pushbackCreator.alias}
-                </h4>
-              </div>
-              <button
-                onClick={() => setPushbackCreator(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-5 flex-1 space-y-4 overflow-y-auto text-sm">
-              <div className="rounded-xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold uppercase text-slate-500">
-                  Why excluded in current plan
-                </p>
-                <p className="mt-1 text-slate-800">{pushbackCreator.detail}</p>
-                <p className="mt-2 text-xs text-slate-500">{pushbackCreator.reviewNote}</p>
-              </div>
-
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
-                <p className="text-xs font-semibold uppercase text-indigo-800">
-                  Exact Counterfactual If Forced In
-                </p>
-                <p className="mt-1.5 text-slate-800">{pushbackCreator.counterfactual.summary}</p>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg bg-white p-2.5">
-                    <div className="text-slate-500">Views Delta</div>
-                    <div className="font-bold text-emerald-700">
-                      +{formatCompact(pushbackCreator.counterfactual.viewsDelta)}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-white p-2.5">
-                    <div className="text-slate-500">Engagement Delta</div>
-                    <div className="font-bold text-rose-700">
-                      {formatCompact(pushbackCreator.counterfactual.engDelta)}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-white p-2.5">
-                    <div className="text-slate-500">New CPM / CPE</div>
-                    <div className="font-bold text-slate-900">
-                      ₹{pushbackCreator.counterfactual.newCpmInr.toFixed(1)} / ₹
-                      {pushbackCreator.counterfactual.newCpeInr.toFixed(2)}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-white p-2.5">
-                    <div className="text-slate-500">Required Spend</div>
-                    <div className="font-bold text-slate-900">
-                      {formatInr(pushbackCreator.counterfactual.requiredSpendInr)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {overrideWarningId === pushbackCreator.creatorId && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                  Override preview noted: in live mode this submits{" "}
-                  <code className="font-mono">force_include_creator_ids</code> (and{" "}
-                  <code className="font-mono">override_guardrails: true</code> if filtered) to{" "}
-                  <code className="font-mono">POST /api/v1/plans/:id/revise</code>.
-                </div>
-              )}
-            </div>
-
-            <div className="mt-4 flex gap-3 border-t border-slate-200 pt-4">
-              <button
-                onClick={() => setOverrideWarningId(pushbackCreator.creatorId)}
-                className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${
-                  pushbackCreator.exclusionType === "guardrail"
-                    ? "bg-amber-600 hover:bg-amber-700"
-                    : "bg-indigo-600 hover:bg-indigo-700"
-                }`}
-              >
-                {pushbackCreator.exclusionType === "guardrail"
-                  ? "Force Include (Override Guardrail)"
-                  : "Force Include in Plan"}
-              </button>
-            </div>
-          </div>
-        </div>
+      </div>
+      {pool && (
+        <p className="foot">
+          <b>Every dot is one of {plural(pool.n, "creator")}.</b> Only a few should get your money.
+          {pool.simulated && " Demo mode: these creators are invented."}
+        </p>
       )}
-    </div>
+    </main>
   );
 }
 
-function KpiCard({ label, value, sub }: { label: string; value: string; sub: string }) {
+function OtherBudget({ onPick }: { onPick: (n: number) => void }) {
+  const [lakh, setLakh] = useState("");
+  const value = Math.round(+lakh * 1e5);
+  const ok = value >= 50_000 && value <= 5e7;
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <div className="text-[11px] font-medium text-slate-500">{label}</div>
-      <div className="mt-1 text-lg font-bold tracking-tight text-slate-900">{value}</div>
-      <div className="mt-0.5 text-[11px] text-slate-500">{sub}</div>
-    </div>
+    <span className="other">
+      ₹
+      <input
+        id="other-budget"
+        inputMode="decimal"
+        aria-label="Another budget, in lakh"
+        placeholder="Other"
+        value={lakh}
+        onChange={(e) => setLakh(e.target.value.replace(/[^\d.]/g, ""))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (ok) onPick(value);
+          }
+        }}
+      />
+      lakh
+      <button type="button" disabled={!ok} onClick={() => onPick(value)}>
+        Use
+      </button>
+    </span>
   );
 }
 
-function DeltaStat({ label, value }: { label: string; value: string }) {
+function Working({ brief, stages, onCancel }: { brief: string; stages: Stages; onCancel: () => void }) {
+  const { pool, influencer_intel: intel, trend_scout: trend, campaign_auditor: audit, guardrails, optimizer } = stages;
+  const rising = trend?.rising?.[0];
+  const steps: [string, string | null, number?][] = [
+    ["Forecasting views", intel ? `${plural(intel.creators ?? 0, "creator")} forecast${intel.degraded ? " from saved results" : ""}` : null, intel?.ms],
+    [
+      "Reading topic trends",
+      trend
+        ? rising
+          ? `${plural(trend.topics!, "topic")} read, ${words(rising.topic_slug)} rising fastest`
+          : `${plural(trend.topics!, "topic")} read, none rising sharply`
+        : null,
+      trend?.ms,
+    ],
+    ["Checking fit and reliability", audit ? (guardrails ? `${guardrails.eligible} are right for this launch` : "Checked everyone") : null, audit?.ms],
+    ["Fitting the budget", optimizer ? `${plural(optimizer.creators!, "creator")}, ${plural(optimizer.posts!, "post")}` : null, optimizer?.ms],
+  ];
   return (
-    <div className="text-right">
-      <div className="text-[10px] font-medium uppercase text-emerald-800">{label}</div>
-      <div className="text-lg font-bold text-emerald-700">{value}</div>
-    </div>
+    <main className="working" aria-busy="true">
+      <div className="column">
+        <h1>{pool?.creators ? `Choosing from ${plural(pool.creators, "creator")}` : "Opening your plan"}</h1>
+        {brief && <p className="lead">{brief}</p>}
+        {pool && (
+          <ol className="steps" aria-live="polite">
+            {steps.map(([label, done, ms]) => (
+              <li key={label} data-done={done !== null}>
+                {done ?? label}
+                {done && ms !== undefined && <small>{(ms / 1000).toFixed(1)} s</small>}
+              </li>
+            ))}
+          </ol>
+        )}
+        <button className="quiet" onClick={onCancel}>
+          Go back
+        </button>
+      </div>
+    </main>
   );
 }
