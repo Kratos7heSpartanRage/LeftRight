@@ -55,12 +55,17 @@ flowchart LR
 
 ---
 
-## Quickstart (Once Day 1–2 Code Is Scaffolded)
+## Quickstart
 
 ```bash
-cp .env.example .env          # Add your local API keys (never commit .env)
-make dev                      # Starts Postgres 16 + FastAPI + Vite dev server
+docker compose up --build     # Postgres 16, migrations + seed, FastAPI, Vite dev server
 ```
+
+API docs: <http://localhost:8000/docs>. No keys are needed: without them the goal parser and narrator use
+their deterministic fallbacks, and creators are simulated. Copy `.env.example` to `.env` to add keys. If a
+port is taken, set `POSTGRES_HOST_PORT` or `BACKEND_HOST_PORT`.
+
+Production setup, real-data loading and Check 4 reproduction: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 Run `make help` to see all available commands (`setup`, `migrate`, `lint`, `test`, `export-openapi`, `gen-client`, `eval-check4`, `purge-yt`).
 

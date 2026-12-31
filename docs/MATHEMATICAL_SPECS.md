@@ -38,7 +38,9 @@ For each canonical `topic_slug` (25–40 per vertical), align weekly series stri
 2. **In-Corpus YouTube Topic Velocity** — 30% weight (upload volume + median-view acceleration)
 3. **Wikimedia Analytics Pageviews API** (`en.wikipedia`, CC0, `agent=user`) — 20% weight
 
-Min-max scale each available stream strictly on history ≤ `as_of_date`, combining via availability-reweighted blend into `composite_index ∈ [0, 100]`.
+Scale each available stream to its own peak (= 100) strictly on weeks completed by `as_of_date` (`week_start + 7d <= as_of_date`), combining via availability-reweighted blend into `composite_index ∈ [0, 100]`.
+
+> Peak scaling replaces the original min-max scaling. Min-max puts the series minimum at 0, so a small rise from a quiet period would be reported as growth of several hundred percent. Peak scaling keeps ratios, so $\hat{g}$ is a real percentage. Streams that lag the newest one by more than 3 weeks, or cover under 80% of its history, are left out.
 
 **Forecast & Uncertainty**:
 1. Fit `Holt(y, damped_trend=True, initialization_method="estimated")` and forecast `h = campaign_duration_weeks` (default `4`).
@@ -48,7 +50,7 @@ Min-max scale each available stream strictly on history ≤ `as_of_date`, combin
 3. Run 1,000 residual-bootstrap draws via `fit.simulate(nsimulations=h, repetitions=1000, error="add")` for empirical 80% PI `[PI80_low, PI80_high]`.
 4. Combine relative width $w_{\text{rel}} = (\text{PI80\_high} - \text{PI80\_low}) / \max(\hat{y}_h, 1.0)$ with series maturity $\min(\text{len}(y)/26, 1.0)$ into bounded confidence $c \in [0.15, 0.95]$.
 5. **Fallbacks**: `len(y) < 12` → damped EMA (`c <= 0.50`); cold start (no history) → `direction="stable"`, `c=0.15`, `M_trend=1.00`.
-6. **Direction**: `"rising"` if $\hat{g} \ge +5\%$ and supportive lower PI (flag high-momentum rising at $\hat{g} \ge +15\%$); `"declining"` if $\hat{g} \le -5\%$; else `"stable"`.
+6. **Direction**: `"rising"` if $\hat{g} \ge +5\%$ and `PI80_low >= 0.80 × base` (flag high-momentum rising at $\hat{g} \ge +15\%$); `"declining"` if $\hat{g} \le -5\%$; else `"stable"`.
 7. **Bounded MILP Multiplier**:
    $$M_{\text{trend}} = \operatorname{clip}(1.0 + c \times \hat{g},\; 0.75,\; 1.35)$$
 
@@ -59,8 +61,10 @@ Min-max scale each available stream strictly on history ≤ `as_of_date`, combin
 Because actual negotiated creator invoices are private, creator prices are transparently simulated (`is_simulated=true`) across three stress-test regimes:
 
 - **Regime A (Primary Sub-Linear Follower Power Law)**: $c_{i,1} = \operatorname{round}_{500}(65 \times F_{i,t_c}^{0.62})$
-- **Regime B (Agency-Premium Macro Curve)**: Steeper exponent $\beta = 0.72$ (talent-manager commissions + macro demand)
+- **Regime B (Agency-Premium Macro Curve)**: Steeper exponent $\beta = 0.72$, anchored to equal Regime A at 50,000 followers (talent-manager commissions + macro demand)
 - **Regime C (Historical-View Linear CPM — Strictest Stress Test)**: $c_{i,1} = \operatorname{round}_{500}(0.60 \times \text{median\_prior\_views}_{i,\le t_c})$
+
+All regimes have a ₹2,000 floor.
 
 **Multi-post bundle pricing** ($k \in \{1, 2, 3\}$): $c_{i,k} = \operatorname{round}_{50}(c_{i,1} \times b_k)$ with $b = [1.00, 0.90, 0.85]$ so $c_{i,1} \ge c_{i,2} \ge c_{i,3}$.
 
@@ -94,7 +98,8 @@ Let $i \in \{1, \dots, N\}$ index creators and $k \in \{1, \dots, K_{\max}\}$ ($
 5. **Brand-Fit & Safety Bounds**: $\text{ub}(z_{i,k}) = 0$ if $f_i < f_{\min}$ (`0.70`) or `safety_pass == False`
 6. **Reliability & Anomaly Bounds**: $\text{ub}(z_{i,k}) = 0$ if $r_i < r_{\min}$ (`0.75`) or (`avoid_high_anomaly` and `anomaly_severity == "high"`)
 7. **Rising-Topic Spend Floor**: $\sum_{i \in R, k} c_{i,k} z_{i,k} - \theta_{\text{rise}} \sum_{i,k} c_{i,k} z_{i,k} \ge 0$, where $R = \{i : \hat{g}_i \ge 15\%\}$, default $\theta_{\text{rise}} = 0.60$
-8. **Manager What-If Overrides**: $\text{lb}(z_{i,1}) = 1$ for `force_include` (explicit `override_guardrails=True` required if filtered); $\text{ub}(z_{i,k}) = 0$ for `force_exclude`
+   - When this floor is only a system default and no feasible plan exists with it, it is dropped and reported in `provenance_flags.relaxed_defaults`. A floor the manager asked for is never dropped silently.
+8. **Manager What-If Overrides**: $\text{lb}(z_{i,1}) = 1$ for `force_include` (explicit `override_guardrails=True` required if filtered; `safety_pass == False` can never be overridden); $\text{ub}(z_{i,k}) = 0$ for `force_exclude`
 
 ### Infeasibility Recovery (Phase-1 Elastic Relaxation)
 If Phase A is infeasible, solve an elastic MILP adding non-negative slacks ($s_{\text{budget}}, s_{\text{cap},i}, s_{\text{min\_creators}}, s_{\text{rising}} \ge 0$) minimizing:

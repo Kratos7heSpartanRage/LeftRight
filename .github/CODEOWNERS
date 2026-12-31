@@ -4,9 +4,9 @@
 # Member 3: Campaign Auditor, AI-Native Frontend, Grounded Narrator, Live Prototype & 2-Min Demo
 
 # Default owners (docs & shared contracts)
-*                                   @MEMBER2_HANDLE @Kratos7heSpartanRage
-/docs/                              @samplewave-51bit @MEMBER2_HANDLE @Kratos7heSpartanRage
-/docs/openapi.json                  @MEMBER2_HANDLE @Kratos7heSpartanRage
+*                                   @SHRINIVAS-BHONG @Kratos7heSpartanRage
+/docs/                              @samplewave-51bit @SHRINIVAS-BHONG @Kratos7heSpartanRage
+/docs/openapi.json                  @SHRINIVAS-BHONG @Kratos7heSpartanRage
 
 # Member 1 — Influencer Intel & Data Pipeline
 /ml/influencer_intel/               @samplewave-51bit
@@ -15,18 +15,18 @@
 /docs/report_src/                   @samplewave-51bit
 
 # Member 2 — Core Backend, Trend Scout, Goal Parser, Optimizer, Check 4 & CI
-/backend/                           @MEMBER2_HANDLE
-/backend/app/schemas/               @MEMBER2_HANDLE @samplewave-51bit @Kratos7heSpartanRage
-/pipelines/etl/wikimedia_trends.py  @MEMBER2_HANDLE
-/pipelines/etl/gtrends_csv_load.py  @MEMBER2_HANDLE
-/pipelines/compliance/              @MEMBER2_HANDLE
-/evaluation/                        @MEMBER2_HANDLE @samplewave-51bit
-/.github/                           @MEMBER2_HANDLE @Kratos7heSpartanRage
-/docker-compose.yml                 @MEMBER2_HANDLE
-/Makefile                           @MEMBER2_HANDLE
+/backend/                           @SHRINIVAS-BHONG
+/backend/app/schemas/               @SHRINIVAS-BHONG @samplewave-51bit @Kratos7heSpartanRage
+/pipelines/etl/wikimedia_trends.py  @SHRINIVAS-BHONG
+/pipelines/etl/gtrends_csv_load.py  @SHRINIVAS-BHONG
+/pipelines/compliance/              @SHRINIVAS-BHONG
+/evaluation/                        @SHRINIVAS-BHONG @samplewave-51bit
+/.github/                           @SHRINIVAS-BHONG @Kratos7heSpartanRage
+/docker-compose.yml                 @SHRINIVAS-BHONG
+/Makefile                           @SHRINIVAS-BHONG
 
 # Member 3 — Campaign Auditor, Frontend & Grounded Narrator
 /ml/campaign_auditor/               @Kratos7heSpartanRage
 /frontend/                          @Kratos7heSpartanRage
-/backend/app/adapters/auditor_local.py @Kratos7heSpartanRage @MEMBER2_HANDLE
-/backend/app/adapters/narrator.py      @Kratos7heSpartanRage @MEMBER2_HANDLE
+/backend/app/adapters/auditor_local.py @Kratos7heSpartanRage @SHRINIVAS-BHONG
+/backend/app/adapters/narrator.py      @Kratos7heSpartanRage @SHRINIVAS-BHONG
