@@ -29,7 +29,7 @@ export const REASONS: Record<string, string> = {
 };
 const FILTERS = {
   close: "Nearly made it",
-  flagged: "Agents disagreed",
+  flagged: "Mixed signals",
   all: "Everyone",
 };
 type Filter = keyof typeof FILTERS;
@@ -82,14 +82,14 @@ export function NotPicked({ plan, onHover, onLook }: Props) {
           {query
             ? `No creator here matches “${query}”.`
             : filter === "flagged"
-              ? "The agents agreed on everyone this time."
+              ? "All checks agreed on every creator this time."
               : "Nobody in this group."}
         </p>
       )}
       {filter === "flagged" && list.length > 0 && (
         <p className="ruling">
-          These creators split the agents. A risk warning always beats a strong forecast or a rising topic. A falling topic
-          only lowers a creator's score.
+          Signals conflicted for these creators. A quality or brand-safety concern always outweighs high reach or a rising
+          trend. A cooling topic lowers priority but doesn't rule out a strong creator.
         </p>
       )}
       <ul className="passed">

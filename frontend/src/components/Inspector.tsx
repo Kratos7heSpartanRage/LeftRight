@@ -97,7 +97,7 @@ export function Inspector({ plan, id, minFit, minSteady, busy, onBack, onDrop, o
       {left && <p>{left.reason_codes.map((c) => REASONS[c] ?? left.detail).join(". ")}.</p>}
       {(left?.agent_disagreement || (chosen && outvoted(chosen))) && (
         <p className="ruling">
-          <b>The agents disagreed.</b> {split((left ?? chosen)!)}.
+          <b>Mixed signals.</b> {split((left ?? chosen)!)}.
         </p>
       )}
       <Score label="Fits your product" value={audit.brand_fit} needed={minFit} />
@@ -142,7 +142,7 @@ export function Inspector({ plan, id, minFit, minSteady, busy, onBack, onDrop, o
       <section>
         <h3>{chosen ? "If you leave them out" : "If you add them"}</h3>
         {error && <p className="warn">{error}</p>}
-        {!answer && !error && <p className="muted">Re-solving the plan…</p>}
+        {!answer && !error && <p className="muted">Checking what changes…</p>}
         {answer && !answer.feasible && !unsafe && <p>No plan can do that and still keep to your budget and limits.</p>}
         {answer?.feasible && (
           <>

@@ -55,7 +55,7 @@ async function send(url: string, init?: RequestInit): Promise<Response> {
     throw new ApiError({
       status: 0,
       error_code: "OFFLINE",
-      detail: "The planner isn't reachable. Check that the backend is running, then try again.",
+      detail: "We couldn't reach LeftRight right now. Please try again in a moment.",
     });
   }
   if (res.ok) return res;

@@ -47,7 +47,7 @@ export function Dock({ busy, said, trouble, ideas, onSay, onUndo, onDismiss }: P
       <div aria-live="polite">
         {!trouble && (busy || said) && (
           <div className="reply" data-busy={busy}>
-            <p>{busy ? "Re-solving your plan…" : said}</p>
+            <p>{busy ? "Updating your plan…" : said}</p>
             {!busy && onUndo && (
               <button onClick={onUndo}>
                 <Undo2 size={17} aria-hidden="true" /> Undo

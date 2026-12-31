@@ -255,6 +255,11 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
               <span>{count(s.expected_views.high)} at the high end</span>
             </p>
           </div>
+          <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.95rem" }}>
+            {rupees(s.total_spend_inr)} planned ({Math.round(s.budget_utilization_pct)}% of budget) ·{" "}
+            about {count(s.expected_engagement.median)} likes &amp; comments ·{" "}
+            {rupees(Math.round(s.estimated_cpm_inr))} per 1K views
+          </p>
           {view === "plan" && (
             <>
               <p className="because">
@@ -471,7 +476,7 @@ function download(plan: Plan) {
   const blob = new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `plan-${shortRupees(plan.summary.budget_inr).slice(1)}.csv`;
+  a.download = `leftright-plan-${shortRupees(plan.summary.budget_inr).slice(1)}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

@@ -56,7 +56,7 @@ export function Example() {
             ? `${picked[0]}: ${plural(picked[2], "post")}, about ${count(picked[3])} views`
             : `${plural(e.creators.length, "creator")}, about ${count(views)} views`}
         </p>
-        <p className="note">Invented creators and simulated prices, planned by the real optimizer.</p>
+        <p className="note">Sample creators and estimated prices — built with the same planning engine.</p>
       </div>
       <div className="stack">
         <div style={{ height: `${46 + 54 * (e.budget / EXAMPLE[EXAMPLE.length - 1].budget)}%` }}>
