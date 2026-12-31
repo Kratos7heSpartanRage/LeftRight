@@ -20,7 +20,7 @@ export function Logo() {
           ),
         )}
       </svg>
-      Spend It Right
+      LeftRight
     </span>
   );
 }

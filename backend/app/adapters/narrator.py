@@ -207,7 +207,7 @@ class GroundedNarrator:
     def _build_prompt(self, solver_payload: dict[str, Any]) -> str:
         serialized = json.dumps(solver_payload, ensure_ascii=False, indent=2)
         return (
-            "You are the read-only narrator for Spend It Right.\n"
+            "You are the read-only narrator for LeftRight.\n"
             "Write ONE concise executive summary (2-3 sentences) explaining the campaign plan below.\n"
             "STRICT RULES:\n"
             "1. Use ONLY numbers that appear verbatim in the JSON (or exact K/M/L rounded equivalents).\n"

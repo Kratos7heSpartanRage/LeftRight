@@ -1,6 +1,6 @@
 # Documentation Index (`docs/`)
 
-All engineering specifications, architecture diagrams, contracts, data provenance rules, validation plans, and member guides for **Spend It Right (EnCode 2027 · IIT Guwahati × Live2.ai)** are organized here.
+All engineering specifications, architecture diagrams, contracts, data provenance rules, validation plans, and member guides for **LeftRight (EnCode 2027 · IIT Guwahati × Live2.ai)** are organized here.
 
 ---
 

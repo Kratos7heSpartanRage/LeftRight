@@ -1,4 +1,4 @@
-"""Pseudonymization, tiering, and 30-day TTL helpers for Spend It Right ETL."""
+"""Pseudonymization, tiering, and 30-day TTL helpers for LeftRight ETL."""
 
 from __future__ import annotations
 

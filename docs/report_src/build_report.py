@@ -98,7 +98,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     story = []
 
     # ======================== PAGE 1 ========================
-    story.append(Paragraph("Spend It Right: AI-Native Influencer Campaign Planning", title_st))
+    story.append(Paragraph("LeftRight: AI-Native Influencer Campaign Planning", title_st))
     story.append(Paragraph("EnCode 2027 (IIT Guwahati x Live2.ai) | Technical Report (5 Pages)", sub_st))
 
     story.append(Paragraph("1. Problem, Architecture & Numerical Firewall", h1_st))
@@ -107,7 +107,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
             "Brand managers rarely start with structured creator filters; they start with an underspecified business goal "
             "(e.g., <i>'Launching a sunscreen for college students in India with Rs 10,00,000'</i>) and need an auditable, "
             "risk-adjusted spending plan that adapts live when constraints change (e.g., cutting budget to Rs 6,00,000). "
-            "<b>Spend It Right</b> uses a FastAPI modular monolith coordinating three specialized agents behind a "
+            "<b>LeftRight</b> uses a FastAPI modular monolith coordinating three specialized agents behind a "
             "<b>one-way numerical firewall</b>: LLMs parse plain-language intent and narrate deterministic solver evidence, "
             "but <b>never invent metrics, prices, or forecasts</b>. Every number originates from trained models, public data, "
             "or explicit manager inputs.",
@@ -256,7 +256,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     story.append(Paragraph("5.1 Exact Integer Allocation & Budget Adaptation", h2_st))
     story.append(
         Paragraph(
-            "Spend It Right formulates creator selection as a binary post-slot <b>Mixed-Integer Linear Program (MILP)</b> "
+            "LeftRight formulates creator selection as a binary post-slot <b>Mixed-Integer Linear Program (MILP)</b> "
             "solved in &lt;20 ms via <i>scipy.optimize.milp</i> (HiGHS). Decision variables <i>z_{i,k}</i> select "
             "<i>k in {1,2,3}</i> posts for creator <i>i</i> under diminishing marginal returns (1.00, 0.82, 0.65) and "
             "multi-post bundle pricing (1.00x, 1.90x, 2.70x). Two-phase Utopia normalization balances expected reach "

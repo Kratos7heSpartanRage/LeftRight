@@ -1,1 +1,1 @@
-"""ML packages for Spend It Right (Influencer Intel & Campaign Auditor)."""
+"""ML packages for LeftRight (Influencer Intel & Campaign Auditor)."""

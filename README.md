@@ -1,4 +1,4 @@
-# Spend It Right — EnCode 2027 (IIT Guwahati × Live2.ai)
+# LeftRight — EnCode 2027 (IIT Guwahati × Live2.ai)
 
 > **AI-Native Influencer Marketing Campaign Planning Platform**  
 > Turn a plain-language campaign goal and budget (e.g., ₹10,00,000 → live adaptation to ₹6,00,000) into an optimal, auditable, risk-adjusted creator spending plan backed by three coordinated AI agents and exact integer optimization.

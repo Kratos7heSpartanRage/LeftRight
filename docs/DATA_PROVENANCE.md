@@ -1,6 +1,6 @@
 # Data Provenance, Compliance & ETL Pipeline
 
-Every dataset used in **Spend It Right** is legal, publicly accessible, properly attributed, and evaluated for temporal look-ahead leakage.
+Every dataset used in **LeftRight** is legal, publicly accessible, properly attributed, and evaluated for temporal look-ahead leakage.
 
 ---
 

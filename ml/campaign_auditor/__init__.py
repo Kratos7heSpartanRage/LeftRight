@@ -1,4 +1,4 @@
-"""Campaign Auditor (Agent 3) — Contract B implementation for Spend It Right.
+"""Campaign Auditor (Agent 3) — Contract B implementation for LeftRight.
 
 Unsupervised statistical anomaly indicators (Isolation Forest + peer-tier z-scores),
 offline MiniLM brand-fit scoring (lean zero-PyTorch runtime), and deterministic

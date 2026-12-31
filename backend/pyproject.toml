@@ -1,7 +1,7 @@
 [project]
 name = "spend-it-right-backend"
 version = "0.1.0"
-description = "FastAPI modular monolith for Spend It Right (EnCode 2027)"
+description = "FastAPI modular monolith for LeftRight (EnCode 2027)"
 requires-python = ">=3.12,<3.14"
 dependencies = [
   "alembic>=1.18,<2",

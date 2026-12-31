@@ -1,6 +1,6 @@
-# System Architecture — Spend It Right
+# System Architecture — LeftRight
 
-**Spend It Right** is engineered as a **Modular Monolith** with strict hexagonal (Ports & Adapters) boundaries and a **one-way numerical firewall** around every LLM call.
+**LeftRight** is engineered as a **Modular Monolith** with strict hexagonal (Ports & Adapters) boundaries and a **one-way numerical firewall** around every LLM call.
 
 ---
 
@@ -136,7 +136,7 @@ sequenceDiagram
 
 ## 5. Data-Flow Diagram: One-Way Numerical Firewall
 
-The defining invariant of Spend It Right is that **LLMs never sit inside the numerical path**:
+The defining invariant of LeftRight is that **LLMs never sit inside the numerical path**:
 
 ```mermaid
 flowchart LR

@@ -55,7 +55,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
-    app = FastAPI(title="Spend It Right API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="LeftRight API", version="1.0.0", lifespan=lifespan)
     install_error_handlers(app)
     install_request_middleware(app)
     # A plan over a real pool is ~800 KB of JSON. Event streams are left uncompressed.

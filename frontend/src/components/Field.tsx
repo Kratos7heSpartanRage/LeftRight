@@ -110,7 +110,7 @@ export function Field(props: Props) {
       mouse.tilt += ((mouse.x < 0 ? 0 : (mouse.x - cx) / w) - mouse.tilt) * Math.min(dt * 3, 1);
       const yaw = still ? 0.42 : home ? Math.sin(now / 2600) * 0.5 + mouse.tilt * 0.7 : now / 2400;
       const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
-      const dot = size * Math.sqrt(783 / total) * (home ? 0.0325 : 0.029);
+      const dot = size * Math.min(Math.sqrt(783 / Math.max(total, 1)), 1.85) * (home ? 0.0325 : 0.029);
       shake *= Math.exp(-dt * 5);
 
       handoff.points.length = total;

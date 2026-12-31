@@ -179,7 +179,7 @@ export default function App() {
         {/* One canvas for both screens, so the ₹ itself becomes the creators being checked. */}
         <Field
           mode={working ? "working" : "home"}
-          total={pool?.n || DOTS}
+          total={pool?.n && pool.n >= 150 ? pool.n : DOTS}
           eligible={stages.guardrails?.eligible}
           chosen={stages.optimizer?.creators}
         />
