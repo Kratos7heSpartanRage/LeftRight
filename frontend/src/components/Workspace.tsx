@@ -257,8 +257,8 @@ export function Workspace({ campaign, versions, index, arriving, pool, onVersion
           </div>
           <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.95rem" }}>
             {rupees(s.total_spend_inr)} planned ({Math.round(s.budget_utilization_pct)}% of budget) ·{" "}
-            about {count(s.expected_engagement.median)} likes &amp; comments ·{" "}
-            {rupees(Math.round(s.estimated_cpm_inr))} per 1K views
+            about {count(s.expected_engagement.median)} likes &amp; comments
+            {s.estimated_cpm_inr != null ? ` · ${rupees(Math.round(s.estimated_cpm_inr))} per 1K views` : ""}
           </p>
           {view === "plan" && (
             <>
