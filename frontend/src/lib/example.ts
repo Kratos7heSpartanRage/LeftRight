@@ -1,0 +1,22 @@
+/**
+ * Real optimizer output for "a premium sunscreen for college students in India" at several budgets,
+ * using the backend's invented demo creators, never real ones. Creator: [name, spend, posts, views].
+ */
+export const EXAMPLE: {
+  budget: number;
+  unspent: number;
+  views: number;
+  creators: [string, number, number, number][];
+}[] = [
+  {"budget": 300000, "unspent": 0, "views": 497980, "creators": [["Minimalist Glow Lab", 78000, 1, 132700], ["Outdoor Fitness Runner", 69000, 1, 113400], ["Campus Skincare Diary", 50000, 1, 87180], ["Dorm Room Skincare", 42000, 1, 81400], ["Hostel Grooming Notes", 33000, 1, 56300], ["First Year Diaries", 28000, 1, 27000]]},
+  {"budget": 400000, "unspent": 8000, "views": 679860, "creators": [["Budget Beauty Check", 108000, 1, 178000], ["Campus Skincare Diary", 95000, 2, 174360], ["Minimalist Glow Lab", 78000, 1, 132700], ["Outdoor Fitness Runner", 69000, 1, 113400], ["Dorm Room Skincare", 42000, 1, 81400]]},
+  {"budget": 500000, "unspent": 800, "views": 794080, "creators": [["Dermatology Educator", 165000, 1, 236500], ["Minimalist Glow Lab", 148200, 2, 265400], ["Budget Beauty Check", 108000, 1, 178000], ["Campus Skincare Diary", 50000, 1, 87180], ["First Year Diaries", 28000, 1, 27000]]},
+  {"budget": 600000, "unspent": 8800, "views": 991960, "creators": [["Dermatology Educator", 165000, 1, 236500], ["Minimalist Glow Lab", 148200, 2, 265400], ["Budget Beauty Check", 108000, 1, 178000], ["Campus Skincare Diary", 95000, 2, 174360], ["Dorm Room Skincare", 42000, 1, 81400], ["Hostel Grooming Notes", 33000, 1, 56300]]},
+  {"budget": 700000, "unspent": 2000, "views": 1186760, "creators": [["Dermatology Educator", 165000, 1, 236500], ["Minimalist Glow Lab", 148200, 2, 265400], ["Budget Beauty Check", 108000, 1, 178000], ["Campus Skincare Diary", 95000, 2, 174360], ["Dorm Room Skincare", 79800, 2, 162800], ["Outdoor Fitness Runner", 69000, 1, 113400], ["Hostel Grooming Notes", 33000, 1, 56300]]},
+  {"budget": 800000, "unspent": 100, "views": 1370540, "creators": [["Budget Beauty Check", 205200, 2, 356000], ["Dermatology Educator", 165000, 1, 236500], ["Minimalist Glow Lab", 148200, 2, 265400], ["Campus Skincare Diary", 137500, 3, 261540], ["Outdoor Fitness Runner", 69000, 1, 113400], ["Dorm Room Skincare", 42000, 1, 81400], ["Hostel Grooming Notes", 33000, 1, 56300]]},
+  {"budget": 1000000, "unspent": 2300, "views": 1689560, "creators": [["Dermatology Educator", 313500, 2, 473000], ["Budget Beauty Check", 205200, 2, 356000], ["Minimalist Glow Lab", 148200, 2, 265400], ["Outdoor Fitness Runner", 131100, 2, 226800], ["Campus Skincare Diary", 95000, 2, 174360], ["Hostel Grooming Notes", 62700, 2, 112600], ["Dorm Room Skincare", 42000, 1, 81400]]},
+  {"budget": 1200000, "unspent": 1700, "views": 2087440, "creators": [["Dermatology Educator", 313500, 2, 473000], ["Budget Beauty Check", 297000, 3, 534000], ["Minimalist Glow Lab", 214500, 3, 398100], ["Campus Skincare Diary", 137500, 3, 261540], ["Outdoor Fitness Runner", 131100, 2, 226800], ["Hostel Grooming Notes", 62700, 2, 112600], ["Dorm Room Skincare", 42000, 1, 81400]]},
+  {"budget": 1400000, "unspent": 450, "views": 2397940, "creators": [["Dermatology Educator", 453750, 3, 709500], ["Budget Beauty Check", 297000, 3, 534000], ["Minimalist Glow Lab", 214500, 3, 398100], ["Campus Skincare Diary", 137500, 3, 261540], ["Outdoor Fitness Runner", 131100, 2, 226800], ["Hostel Grooming Notes", 62700, 2, 112600], ["Monsoon Skin Notes", 61000, 1, 74000], ["Dorm Room Skincare", 42000, 1, 81400]]},
+  {"budget": 1600000, "unspent": 3650, "views": 2795340, "creators": [["Dermatology Educator", 453750, 3, 709500], ["Budget Beauty Check", 297000, 3, 534000], ["Campus Comedy Macro", 220000, 1, 390000], ["Minimalist Glow Lab", 214500, 3, 398100], ["Campus Skincare Diary", 137500, 3, 261540], ["Outdoor Fitness Runner", 131100, 2, 226800], ["Dorm Room Skincare", 79800, 2, 162800], ["Hostel Grooming Notes", 62700, 2, 112600]]},
+  {"budget": 2000000, "unspent": 3050, "views": 3503040, "creators": [["Dermatology Educator", 453750, 3, 709500], ["Campus Comedy Macro", 418000, 2, 780000], ["Budget Beauty Check", 297000, 3, 534000], ["Minimalist Glow Lab", 214500, 3, 398100], ["Outdoor Fitness Runner", 189750, 3, 340200], ["Campus Skincare Diary", 137500, 3, 261540], ["Monsoon Skin Notes", 115900, 2, 148000], ["Hostel Grooming Notes", 90750, 3, 168900], ["Dorm Room Skincare", 79800, 2, 162800]]},
+];
