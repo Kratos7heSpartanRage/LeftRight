@@ -24,7 +24,8 @@
 - `"avoid suspicious engagement"` → `avoid_high_anomaly = True`, `min_reliability = 0.75`, `λ = 0.35` (`0.50` for conservative briefs)
 
 **Selective Follow-Up Policy**:
-- **Blocking (ask required)**: `budget_inr` (quick-pick chips: `₹6,00,000` / `₹10,00,000`), `product_category`, asked when the brief names no product we have creators for, or when fewer than 8 creators fit it. The question is whose followers are closest to the customers; it offers up to 4 of the 6 creator kinds in the pool, ordered by how well each kind's ten best creators fit the brief. The answer becomes a product keyword, and brand fit is then scored against the brief's embedding plus twice that keyword's.
+- **Blocking (ask required)**: `budget_inr` (quick-pick chips: `₹6,00,000` / `₹10,00,000`), `product_category` only when the brief names no known product and the Auditor's embeddings are unavailable.
+- **Closest kind (no follow-up)**: a brief that names no known product uses the creator kind whose ten best creators fit it best, disclosed as an inferred default that the manager can change. In every case the kind's description is added to the brief's embedding at half weight, and creators of other kinds need a raw cosine 0.083 higher (fit 0.80 instead of 0.70).
 - **Disclosed safe defaults (no follow-up)**: `platforms=["youtube"]`, `geo_country="IN"` (if ₹/lakh/India detected, else `"GLOBAL"`), `campaign_duration_weeks=4`, `avoid_high_anomaly=True` (`min_reliability=0.75`), `objective_mode="balanced"` (ask only if zero goal words).
 
 **Claude 5.6 Fallback Guard**: Always verify `response.stop_reason == "end_turn"` before parsing JSON (Claude 5.6 can return HTTP 200 with `stop_reason: "schema_enforcement_failed"`), and strip nonstandard schema keywords such as `nullable`.

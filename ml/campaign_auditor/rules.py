@@ -8,6 +8,7 @@ manual review prior to contracting — NEVER as accusations of fraud or bot purc
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from .schemas import AnomalyIndicator, AnomalySeverity
 
@@ -59,6 +60,14 @@ _METRIC_LABELS: dict[str, tuple[str, str]] = {
 }
 
 
+@lru_cache(maxsize=8192)
+def _matched_terms(lowered: str, terms: tuple[str, ...]) -> tuple[str, ...]:
+    """Cached because every brief re-checks the same creators against the same terms."""
+    return tuple(
+        t for t in terms if re.search(r"\b" + re.escape(t.lower()) + r"\b", lowered)
+    )
+
+
 def check_brand_safety(
     sample_text: str,
     custom_blocklist: tuple[str, ...] | None = None,
@@ -69,13 +78,8 @@ def check_brand_safety(
     """
     if not sample_text:
         return True, []
-    lowered = sample_text.lower()
     terms = custom_blocklist if custom_blocklist is not None else DEFAULT_SAFETY_KEYWORDS
-    matched: list[str] = []
-    for term in terms:
-        pattern = r"\b" + re.escape(term.lower()) + r"\b"
-        if re.search(pattern, lowered):
-            matched.append(term)
+    matched = list(_matched_terms(sample_text.lower(), tuple(terms)))
     return (len(matched) == 0), matched
 
 

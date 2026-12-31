@@ -15,13 +15,17 @@ import structlog
 from app.adapters.embedder import MODEL_NAME, MiniLMEmbedder, calibrated_fit, product_text
 from app.adapters.ports import AgentUnavailableError, CategoryMatch
 from app.schemas.campaign import Constraints
-from app.services.trend_scout.topics import TOPIC_BY_SLUG
+from app.services.trend_scout.topics import CREATOR_KINDS, TOPIC_BY_SLUG
 
 log = structlog.get_logger()
 GOOD_FIT = Constraints().min_brand_fit
-# At 1, 59% of the creators that fit are of the kind the manager picked; at 2, 63%; the ceiling,
-# ignoring the brief altogether, is 68% because the kinds overlap.
-KEYWORD_WEIGHT = 2.0
+# The kind of creator the brief calls for counts twice. Its description nudges the brief's vector,
+# and other kinds need a raw cosine 0.083 higher: a fit of 0.80 instead of 0.70. On 9 briefs not
+# used to choose these, the right kind rose from 64% to 86% of the creators that fit, with at
+# least 41 each. A kind is only the search that found the creator, so treat this as a rough check.
+KIND_WEIGHT = 0.5
+OTHER_KIND_PENALTY = 0.083
+KINDS = tuple(CREATOR_KINDS)
 
 
 class AuditorLocalAdapter:
@@ -59,8 +63,21 @@ class AuditorLocalAdapter:
                 if set(frame["model_name"]) != {MODEL_NAME}:
                     raise AgentUnavailableError("creator embeddings come from another model")
                 vectors = dict(zip(frame["creator_id"], frame["embedding"], strict=True))
+                slugs = pd.read_parquet(
+                    self.creators_path, columns=["creator_id", "primary_topic_slug"]
+                )
+                kinds = {
+                    str(c): TOPIC_BY_SLUG[t].category
+                    for c, t in zip(slugs["creator_id"], slugs["primary_topic_slug"], strict=True)
+                    if t in TOPIC_BY_SLUG
+                }
+
+                def vector(cid: str) -> list[float]:
+                    flags = [float(kinds.get(cid) == k) for k in KINDS]
+                    return [*(float(x) for x in vectors[cid]), *flags]
+
                 items = [
-                    i.model_copy(update={"embedding": [float(x) for x in vectors[i.creator_id]]})
+                    i.model_copy(update={"embedding": vector(i.creator_id)})
                     if i.creator_id in vectors
                     else i
                     for i in items
@@ -82,14 +99,6 @@ class AuditorLocalAdapter:
                     ]
 
             if self._embedder:
-                slugs = pd.read_parquet(
-                    self.creators_path, columns=["creator_id", "primary_topic_slug"]
-                )
-                kinds = {
-                    str(c): TOPIC_BY_SLUG[s].category
-                    for c, s in zip(slugs["creator_id"], slugs["primary_topic_slug"], strict=True)
-                    if s in TOPIC_BY_SLUG
-                }
                 known = [i for i in items if i.embedding is not None and i.creator_id in kinds]
                 self._kinds = np.array([kinds[i.creator_id] for i in known])
                 self._vectors = np.array([i.embedding for i in known], dtype=np.float32)
@@ -97,14 +106,20 @@ class AuditorLocalAdapter:
             self._auditor = CampaignAuditor(brand_fit_scorer=CalibratedScorer()).fit(items)
 
     def _query(self, brief: str, keywords: Sequence[str]) -> Any:
-        """The brief's meaning, moved towards keywords that say something it doesn't."""
+        """The brief's vector, leaning towards the kind of creator named in the keywords.
+
+        Creator vectors end in one flag per kind, so the penalty is part of the dot product.
+        """
         assert self._embedder is not None
-        extra = [k for k in keywords if k]
-        if not extra or any(k.lower() in brief.lower() for k in extra):
-            return self._embedder.encode([product_text(brief)])[0]
-        product, chosen = self._embedder.encode([product_text(brief), ", ".join(extra)])
-        both = product + KEYWORD_WEIGHT * chosen
-        return both / np.linalg.norm(both)
+        flags = np.zeros(len(KINDS), dtype=np.float32)
+        kind = next((k for k, phrase in CREATOR_KINDS.items() if phrase in keywords), None)
+        if kind is None:
+            return np.append(self._embedder.encode([product_text(brief)])[0], flags)
+        product, wanted = self._embedder.encode([product_text(brief), CREATOR_KINDS[kind]])
+        both = product + KIND_WEIGHT * wanted
+        flags[:] = -OTHER_KIND_PENALTY
+        flags[KINDS.index(kind)] = 0
+        return np.append(both / np.linalg.norm(both), flags)
 
     def _closest(self, brief: str) -> list[CategoryMatch] | None:
         self._load()

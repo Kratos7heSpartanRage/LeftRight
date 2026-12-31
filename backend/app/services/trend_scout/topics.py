@@ -1,4 +1,4 @@
-"""Canonical topic catalog (six verticals) with Wikimedia proxies and match keywords."""
+"""Canonical topic catalog (twelve verticals) with Wikimedia proxies and match keywords."""
 
 from __future__ import annotations
 
@@ -52,7 +52,54 @@ TOPICS: tuple[Topic, ...] = (
     Topic("budget_smartphones", T, "Android_(operating_system)", ("smartphone", "phone"), 0.04),
     Topic("student_laptops", T, "Laptop", ("laptop",), 0.06),
     Topic("budget_audio", T, "Headphones", ("earbuds", "headphone"), 0.03),
+    # Added so home, food, fashion, travel, money and family briefs have creators of their own.
+    Topic("home_interior", "home_interior", "Interior_design", (), 0.05),
+    Topic(
+        "home_makeover", "home_interior", "Do_it_yourself", ("makeover", "renovation", "diy"), 0.05
+    ),
+    Topic("home_decor", "home_interior", "Furniture", ("decor", "furniture"), 0.05),
+    Topic(
+        "modular_kitchen", "home_interior", "Kitchen", ("modular kitchen", "kitchen design"), 0.05
+    ),
+    Topic("food_beverage", "food_beverage", "Indian_cuisine", (), 0.05),
+    Topic("home_recipes", "food_beverage", "Recipe", ("recipe",), 0.05),
+    Topic("street_food_tours", "food_beverage", "Street_food", ("street food", "food vlog"), 0.05),
+    Topic("coffee_and_tea", "food_beverage", "Coffee", ("coffee", "chai"), 0.05),
+    Topic("fashion_apparel", "fashion_apparel", "Clothing", (), 0.05),
+    Topic("ethnic_wear", "fashion_apparel", "Sari", ("saree", "kurti", "lehenga"), 0.05),
+    Topic("sneakers_streetwear", "fashion_apparel", "Sneakers", ("sneaker", "shoes"), 0.05),
+    Topic("travel_tourism", "travel_tourism", "Tourism_in_India", (), 0.05),
+    Topic(
+        "hill_station_trips",
+        "travel_tourism",
+        "Hill_station",
+        ("manali", "shimla", "hill station", "trek"),
+        0.05,
+    ),
+    Topic("hotel_stays", "travel_tourism", "Hotel", ("hotel", "resort"), 0.05),
+    Topic("personal_finance", "personal_finance", "Personal_finance", (), 0.05),
+    Topic("mutual_funds_sip", "personal_finance", "Mutual_fund", ("mutual fund", "sip"), 0.05),
+    Topic("cards_and_credit", "personal_finance", "Credit_card", ("credit card", "loan"), 0.05),
+    Topic("insurance_cover", "personal_finance", "Insurance", ("insurance",), 0.05),
+    Topic("parenting_family", "parenting_family", "Parenting", (), 0.05),
+    Topic("baby_care", "parenting_family", "Infant", ("baby", "newborn"), 0.05),
+    Topic("pregnancy_care", "parenting_family", "Pregnancy", ("pregnancy", "pregnant"), 0.05),
 )
+# The kinds of creator in the pool, in the words used to look for them.
+CREATOR_KINDS: dict[str, str] = {
+    "campus_lifestyle": "campus life and student creators",
+    "tech_gadgets": "tech and gadget creators",
+    "fitness_wellness": "fitness and workout creators",
+    "beauty_skincare": "skincare and beauty creators",
+    "mens_grooming": "men's grooming and style creators",
+    "comedy_entertainment": "comedy and entertainment creators",
+    "home_interior": "home and interior design creators",
+    "food_beverage": "food and recipe creators",
+    "fashion_apparel": "fashion and clothing creators",
+    "travel_tourism": "travel and trip creators",
+    "personal_finance": "money and investing creators",
+    "parenting_family": "parenting and family creators",
+}
 TOPIC_BY_SLUG = {t.slug: t for t in TOPICS}
 
 

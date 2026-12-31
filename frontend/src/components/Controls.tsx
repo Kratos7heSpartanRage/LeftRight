@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { ChevronDown, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Curve, Goal, Patch, Plan } from "../lib/api";
 import { rupees } from "../lib/format";
@@ -118,7 +118,11 @@ export function Controls(p: Props) {
         {p.goal && <p className="hint">{GOALS[p.goal][1]}</p>}
       </section>
       {limits && (
-        <section>
+        <details>
+          <summary>
+            More options
+            <ChevronDown size={20} aria-hidden="true" />
+          </summary>
           <h2>How picky to be</h2>
           <Gate id="fit" label="Product fit needed" value={strict.fit} onSlide={(fit) => p.onStrict({ ...strict, fit })} onDone={settle} />
           <Gate id="steady" label="Steadiness needed" value={strict.steady} onSlide={(steady) => p.onStrict({ ...strict, steady })} onDone={settle} />
@@ -132,7 +136,7 @@ export function Controls(p: Props) {
               <Plus size={18} aria-hidden="true" />
             </button>
           </div>
-        </section>
+        </details>
       )}
     </aside>
   );

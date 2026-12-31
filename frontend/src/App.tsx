@@ -7,6 +7,7 @@ import { Logo } from "./components/Logo";
 import { Trouble } from "./components/Trouble";
 import { Workspace } from "./components/Workspace";
 import { calm } from "./hooks/useTween";
+import { KINDS } from "./lib/kinds";
 import {
   asProblem,
   getCampaign,
@@ -163,6 +164,11 @@ export default function App() {
         onVersion={goTo}
         onNew={addVersion}
         onBack={home}
+        onKind={(kind) => {
+          const text = campaign.raw_brief;
+          setBrief(text);
+          void submit(text, { budget_inr: campaign.campaign_spec.budget_inr ?? undefined, product_category: kind });
+        }}
         onHome={() => (setBrief(""), home())}
       />
     );
@@ -231,16 +237,6 @@ interface HomeProps {
   onOpen: (id: string) => void;
 }
 
-/** The question is whose followers to reach, so the choices are named after people, not products. */
-const AUDIENCES: Record<string, string> = {
-  campus_lifestyle: "Students",
-  tech_gadgets: "Tech fans",
-  fitness_wellness: "Fitness fans",
-  beauty_skincare: "Skincare and beauty fans",
-  mens_grooming: "Men into grooming and style",
-  comedy_entertainment: "Comedy fans",
-};
-
 function Home({ brief, setBrief, campaign, problem, pool, onSubmit, onOpen }: HomeProps) {
   const [recents, setRecents] = useState(readRecents);
   const [busy, setBusy] = useState(false);
@@ -305,7 +301,7 @@ function Home({ brief, setBrief, campaign, problem, pool, onSubmit, onOpen }: Ho
                     aria-pressed={answers[q.field] === o}
                     onClick={() => answer(q.field, o)}
                   >
-                    {typeof o === "number" ? rupees(o) : (AUDIENCES[o] ?? sentence(o))}
+                    {typeof o === "number" ? rupees(o) : (KINDS[o] ?? sentence(o))}
                   </button>
                 ))}
                 {q.field === "budget_inr" && <OtherBudget onPick={(n) => answer("budget_inr", n)} />}

@@ -104,10 +104,11 @@ gcloud run services update backend --region=asia-south1 \
   time on 12 tuning briefs and 73% on 12 others, against 69% and 71% for word matching. So on new briefs the ranking
   gain is small; the main gain is a usable minimum score. Both brief sets informed the 0.35, and the category is only
   the search that found the creator, so treat this as a rough check. Member 3 should review the value.
-- **Check niche products by hand.** All 7 test briefs got plans using over 99% of the budget, mostly in the right
-  category. Running shoes did not: 63% went to campus creators, because few creators cover running.
+- **The pool holds 12 kinds of creator** (1,359 active on 31 Dec 2026, 78 to 141 of each). Other kinds than the one the
+  brief calls for need a fit of 0.80 instead of 0.70. On 9 briefs not used for tuning, the right kind rose from 64% to
+  86% of the creators that fit. When the brief names no known product, the closest kind is used and the plan says so.
 - Give the service 2 GiB: with both local adapters it used 830 MiB. On a 16-thread laptop, after warm-up, a new plan
-  takes about 2 s, a revision about 0.8 s and the first budget curve 1–2 s. One Cloud Run CPU will be slower and has
+  takes about 2 to 3 s with 1,359 creators, a revision under 1 s and the first budget curve about 1 s. One Cloud Run CPU will be slower and has
   not been measured since warm-up was added, so keep `AGENT_TIMEOUT_SECONDS=20`.
 - The loader marks non-Indian channels, and those with no collected post in 90 days, as inactive. They inform trends
   but are never recommended. The collector labels channels with no stated country as `IN` (192 of 802 on
@@ -116,6 +117,8 @@ gcloud run services update backend --region=asia-south1 \
   `uv run python -m pipelines.etl.youtube_api_collect --discover --recent-uploads --target-creators 1000
   --max-posts-per-creator 100 --max-quota 7000 --out-dir ../data/processed`. Then rebuild features, retrain and run
   `make load-corpus`. The loader removes creators from the previous collection.
+- To add kinds without collecting everyone again, pass `--append --verticals home_interior ...`. Existing creators keep
+  their ids and their own 30-day expiry, so the oldest rows still decide when the next refresh is due.
 
 ## 6. Operations
 

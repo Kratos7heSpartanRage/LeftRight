@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,6 +25,15 @@ COST_UNIT = 50  # All slot costs are multiples of 50, so budget rows are integra
 K = 3
 TIME_LIMIT_S = 4.0
 FloatArray = NDArray[np.float64]
+
+# HiGHS can freeze for good when threads that used it end and new ones start. Every solve runs
+# on these threads, which live as long as the process, whatever thread asked for it.
+SOLVER_THREADS = 4
+_SOLVERS = ThreadPoolExecutor(SOLVER_THREADS, thread_name_prefix="solver")
+
+
+def run_milp(**problem: Any) -> Any:
+    return _SOLVERS.submit(milp, **problem).result()
 
 
 def guardrail_codes(c: Candidate, cfg: SolverConfig) -> list[str]:
@@ -159,7 +169,7 @@ def build_model(candidates: Sequence[Candidate], cfg: SolverConfig) -> Model:
 
 def _maximize(m: Model, constraint: LinearConstraint, value: FloatArray) -> tuple[Any, float]:
     scale = max(float(np.max(np.abs(value), initial=0.0)), 1e-12)
-    res = milp(
+    res = run_milp(
         c=-value / scale,
         integrality=np.ones(value.size),
         bounds=Bounds(m.var_lb, m.var_ub),
@@ -173,9 +183,12 @@ def _maximize(m: Model, constraint: LinearConstraint, value: FloatArray) -> tupl
 
 def _solve_once(candidates: Sequence[Candidate], cfg: SolverConfig) -> Solution:
     start = time.perf_counter()
-    if not candidates:
-        raise InfeasibleError("empty pool")
-    m = build_model(candidates, cfg)
+    # Creators who fail a check can never be picked, so leaving them out changes nothing
+    # about the answer and makes the model many times smaller.
+    pool = [c for c in candidates if is_eligible(c, cfg)]
+    if not pool:
+        raise InfeasibleError("no eligible creators")
+    m = build_model(pool, cfg)
     builder = ConstraintBuilder(m.n * K)
     m.add_constraints(builder)
     constraint = builder.build()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import itertools
 import random
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -220,3 +221,12 @@ def test_every_unpurchased_slot_has_a_true_reason():
                 assert spend_for(c, n + 1) > 350_000
             elif "budget" in nxt.reason:
                 assert sol.spend_inr + nxt.cost_inr > 1_000_000
+
+
+def test_solves_survive_short_lived_threads():
+    """The solver library once froze when threads that had used it were replaced."""
+    pool, cfg = random_pool(3, 40), SolverConfig(budget_inr=1_000_000)
+    expected = solve(pool, cfg).posts
+    for _ in range(6):
+        with ThreadPoolExecutor(4) as threads:
+            assert all(s.posts == expected for s in threads.map(lambda _: solve(pool, cfg), "1234"))

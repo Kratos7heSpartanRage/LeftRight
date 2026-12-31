@@ -51,9 +51,9 @@ def collect(monkeypatch, tmp_path):
         yt.httpx, "Client", lambda **kw: real(**kw, transport=httpx.MockTransport(handler))
     )
 
-    def run(max_quota):
+    def run(max_quota, **options):
         c, p, used = yt.collect_and_pseudonymize(
-            "k", "salt", [], True, 30, 50, 21, tmp_path, True, max_quota
+            "k", "salt", [], True, 30, 50, 21, tmp_path, True, max_quota, **options
         )
         return pd.read_parquet(c), pd.read_parquet(p), used
 
@@ -63,7 +63,7 @@ def collect(monkeypatch, tmp_path):
 def test_recent_uploads_balances_verticals_and_keeps_posts_with_their_creator(collect):
     creators, posts, _ = collect(None)
     assert len(creators) == 29  # one of 30 states another country
-    assert creators["primary_topic_slug"].value_counts().min() >= 4
+    assert creators["primary_topic_slug"].value_counts().min() >= 2
     # The fake names each video after its channel, whose query belongs to one vertical.
     query = posts["title"].str.removeprefix("v-UU").str.rsplit("-", n=1).str[0]
     vertical = {
@@ -74,6 +74,18 @@ def test_recent_uploads_balances_verticals_and_keeps_posts_with_their_creator(co
     }
     assert (query.map(vertical) == posts["topic_slug"]).all()
     assert len(posts) == 29
+
+
+def test_append_adds_one_vertical_and_leaves_collected_creators_alone(collect):
+    before, posts_before, _ = collect(None, verticals=["tech_gadgets"])
+    after, posts, _ = collect(None, verticals=["tech_gadgets", "home_interior"], append=True)
+    pd.testing.assert_frame_equal(after.head(len(before)), before)
+    added = after.iloc[len(before) :]
+    assert set(added["primary_topic_slug"]) == {"home_interior"}  # Known channels are skipped.
+    assert after["creator_id"].is_unique
+    assert after["external_id_hash"].is_unique
+    assert posts["post_id"].is_unique
+    assert len(posts) > len(posts_before)
 
 
 def test_quota_budget_keeps_finished_work(collect):

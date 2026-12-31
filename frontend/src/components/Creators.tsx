@@ -21,12 +21,12 @@ interface Props {
   onLook: (id: string) => void;
 }
 
+/** Who gets paid. Each creator's range waits until someone looks closer. */
 export function Creators({ allocations, active, fresh, onHover, onLook }: Props) {
-  const max = Math.max(...allocations.map((a) => a.predicted_views.high), 1);
   return (
     <ul className="creators">
-      {allocations.map((a) => (
-        <li key={a.creator_id} data-active={active === a.creator_id}>
+      {allocations.map((a, i) => (
+        <li key={a.creator_id} style={{ "--i": i } as React.CSSProperties} data-active={active === a.creator_id}>
           <button
             onClick={() => onLook(a.creator_id)}
             onMouseEnter={() => onHover(a.creator_id)}
@@ -41,7 +41,6 @@ export function Creators({ allocations, active, fresh, onHover, onLook }: Props)
                 {fresh.has(a.creator_id) && <em>New</em>}
               </small>
               <small>{count(a.predicted_views.median)} views</small>
-              <RangeBar range={a.predicted_views} max={max} />
             </span>
           </button>
         </li>
