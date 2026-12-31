@@ -30,7 +30,14 @@ def _load_json(path: Path) -> dict:
 
 
 def _table(data: list[list[str]], col_widths: list[float] | None = None) -> Table:
-    t = Table(data, colWidths=col_widths, repeatRows=1)
+    styles = getSampleStyleSheet()
+    hdr_st = ParagraphStyle("TH", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=7.5, leading=9.5, textColor=colors.white)
+    cell_st = ParagraphStyle("TD", parent=styles["Normal"], fontName="Helvetica", fontSize=7.5, leading=9.5, textColor=colors.HexColor("#111111"))
+    wrapped = [
+        [Paragraph(str(cell), hdr_st if r_idx == 0 else cell_st) for cell in row]
+        for r_idx, row in enumerate(data)
+    ]
+    t = Table(wrapped, colWidths=col_widths, repeatRows=1)
     t.setStyle(
         TableStyle(
             [
@@ -57,6 +64,10 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     c2 = _load_json(EVAL_DIR / "validation_check_2.json")
     c3 = _load_json(EVAL_DIR / "validation_check_3.json")
     c4_in = _load_json(EVAL_DIR / "check4_india_sanity.json")
+    aud_path = EVAL_DIR / "campaign_auditor_summary.json"
+    aud = _load_json(aud_path) if aud_path.exists() else None
+    c4_m2_path = EVAL_DIR / "validation_check_4.json"
+    c4_m2 = _load_json(c4_m2_path) if c4_m2_path.exists() else None
 
     styles = getSampleStyleSheet()
     title_st = ParagraphStyle("T", parent=styles["Title"], fontSize=14, leading=16, spaceAfter=4, textColor=colors.HexColor("#1f4e79"))
@@ -206,20 +217,34 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     )
 
     story.append(Paragraph("4.2 Campaign Auditor (Non-Accusatory Risk & Brand Fit)", h2_st))
-    story.append(
-        Paragraph(
-            "Campaign Auditor combines an unsupervised <b>Isolation Forest</b> over peer-tier engagement ratios "
-            "(comment-to-like z-score, view-spike CV) with offline <b>MiniLM</b> semantic cosine similarity against "
-            "the campaign brief and a keyword/content safety gate. All outputs are strictly <b>non-accusatory</b>: "
-            "elevated anomaly indicators flag creators for human review rather than accusing them of fraud.",
-            body_st,
-        )
+    aud_text = (
+        "Campaign Auditor combines an unsupervised <b>Isolation Forest</b> over peer-tier engagement ratios "
+        "(comment-to-like z-score, view-spike CV) with offline <b>MiniLM</b> semantic cosine similarity against "
+        "the campaign brief and a keyword/content safety gate. All outputs are strictly <b>non-accusatory</b>: "
+        "elevated anomaly indicators flag creators for human review rather than accusing them of fraud."
     )
+    if aud:
+        sev = aud["severity_distribution"]
+        dis = aud["real_disagreement_candidates"][1] if len(aud["real_disagreement_candidates"]) > 1 else aud["real_disagreement_candidates"][0]
+        aud_text += (
+            f" On the <b>{aud['creators_audited']}</b> audited Indian YouTube creators "
+            f"(<i>{aud['auditor_version']}</i>), severity splits into <b>{sev['low']} low / {sev['medium']} medium / "
+            f"{sev['high']} high</b> ({aud['high_anomaly_rate_pct']:.1f}% flagged for review), with "
+            f"<i>beauty_skincare</i> achieving the highest median brand-fit cosine similarity "
+            f"(<b>{aud['brand_fit_median_by_topic']['beauty_skincare']:.4f}</b> vs "
+            f"{aud['brand_fit_median_by_topic']['comedy_entertainment']:.4f} for comedy)."
+        )
+    story.append(Paragraph(aud_text, body_st))
 
     story.append(Paragraph("4.3 Settling Agent Disagreements Behind One Answer", h2_st))
+    ex_dis = (
+        f"e.g., {aud['real_disagreement_candidates'][1]['creator_id']} (fit {aud['real_disagreement_candidates'][1]['brand_fit_score']:.2f}, reliability {aud['real_disagreement_candidates'][1]['reliability_score']:.2f})"
+        if aud and len(aud.get("real_disagreement_candidates", [])) > 1
+        else "Intel: High views | Trend: M=1.23 | Auditor: reliability 0.42"
+    )
     dis_rows = [
         ["Scenario", "Agent Signals", "Deterministic Resolution"],
-        ["High reach + Rising trend + High anomaly", "Intel: High views | Trend: M=1.23 | Auditor: reliability 0.42", "Safety/reliability guardrails take strict precedence; excluded unless manager sets override_guardrails=true"],
+        ["High reach + Rising trend + High anomaly", f"Strong reach/fit vs high anomaly ({ex_dis})", "Safety/reliability guardrails take strict precedence; excluded unless manager sets override_guardrails=true"],
         ["High brand fit + Declining trend", "Auditor: fit 0.92 | Trend: M=0.82", "Allowed in pool; MILP naturally down-weights via M_trend without hard exclusion"],
         ["Cold-start creator (<5 posts)", "Intel: wide CQR interval (63.4% PICP slice)", "Down-weighted via risk-aversion lambda & flagged with cold-start UI badge"],
     ]
