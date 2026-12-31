@@ -2,26 +2,29 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Curve } from "../lib/api";
 import { count, rupees, shortRupees } from "../lib/format";
 
-const H = 260;
-const PAD = { top: 62, right: 14, bottom: 30, left: 14 };
+const H = 178;
+const STEP = 10000;
+const PAD = { top: 56, right: 14, bottom: 30, left: 14 };
 
 interface Props {
   curve: Curve | null;
   budget: number;
   views: number;
   busy: boolean;
-  /** Called while dragging with an estimate, and with null when the drag ends. */
+  /** The budget being tried, until its plan is ready. */
+  preview: { budget: number; views: number } | null;
+  /** Called with an estimate while dragging, and with null when nothing changed. */
   onPreview: (p: { budget: number; views: number } | null) => void;
   onCommit: (budget: number) => void;
 }
 
 /** The slider is the chart: drag along what each budget would buy. */
-export function BudgetCurve({ curve, budget, views, busy, onPreview, onCommit }: Props) {
+export function BudgetCurve({ curve, budget, views, busy, preview, onPreview, onCommit }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [drag, setDrag] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const latest = useRef(budget);
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
@@ -48,23 +51,54 @@ export function BudgetCurve({ curve, budget, views, busy, onPreview, onCommit }:
     return q.x === p.x ? p.y : p.y + ((q.y - p.y) * (b - p.x)) / (q.x - p.x);
   };
 
-  const here = drag ?? budget;
-  const hereViews = drag === null ? views : at(drag);
+  const shown = preview?.budget ?? budget;
+  const shownViews = preview?.views ?? views;
+  const here = drag ?? shown;
+  const hereViews = drag === null ? shownViews : at(drag);
   const line = points.map((p) => `${sx(p.x)},${sy(p.y)}`).join("L");
   const loading = !curve;
 
-  const change = (value: number) => {
-    latest.current = value;
-    setDrag(value);
-    onPreview({ budget: value, views: at(value) });
-    clearTimeout(timer.current);
-    timer.current = setTimeout(commit, 700); // Covers keyboard use, which has no "release".
+  const show = (value: number) => {
+    const to = Math.min(Math.max(Math.round(value / STEP) * STEP, min), max);
+    onPreview({ budget: to, views: at(to) });
+    return to;
   };
-  const commit = () => {
+  const commit = (to: number) => (to === budget ? onPreview(null) : onCommit(to));
+  const latest = useRef(commit);
+  latest.current = commit;
+
+  // The handle follows the mouse exactly; only the amount shown moves in steps.
+  const grab = useRef<{ by: number; to: number | null } | null>(null);
+  const slide = (e: React.PointerEvent) => {
+    const x = e.clientX - box.current!.getBoundingClientRect().left - grab.current!.by;
+    const raw = min + ((x - PAD.left) / (width - PAD.left - PAD.right)) * (max - min);
+    setDrag(Math.min(Math.max(raw, min), max));
+    grab.current!.to = show(raw);
+  };
+  const press = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    e.preventDefault();
     clearTimeout(timer.current);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    input.current!.focus({ preventScroll: true });
+    // Taking hold of the handle off-centre must not make it jump; pressing elsewhere brings it here.
+    const off = e.clientX - box.current!.getBoundingClientRect().left - sx(here);
+    grab.current = { by: Math.abs(off) <= 24 ? off : 0, to: null };
+    if (Math.abs(off) > 24) slide(e);
+    else setDrag(here);
+  };
+  const release = (keep: boolean) => {
+    if (!grab.current) return;
+    const { to } = grab.current;
+    grab.current = null;
     setDrag(null);
-    if (latest.current !== budget) onCommit(latest.current);
+    if (keep && to !== null) commit(to);
     else onPreview(null);
+  };
+  const key = (value: number) => {
+    const to = show(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => latest.current(to), 700); // Keys have no "release".
   };
 
   // Where the next lakh starts buying much less than the first lakhs did.
@@ -113,24 +147,32 @@ export function BudgetCurve({ curve, budget, views, busy, onPreview, onCommit }:
             transform: `translate(${(-100 * sx(here)) / width}%, -100%)`,
           }}
         >
-          <b>{shortRupees(here)}</b> about {count(hereViews)} views
+          <b>{shortRupees(shown)}</b> about {count(shownViews)} views
         </div>
       )}
       {loading ? (
         <p className="curve-wait">Working out what other budgets would buy…</p>
       ) : (
-        <input
-          type="range"
-          id="budget"
-          min={min}
-          max={max}
-          step={10000}
-          value={here}
-          aria-label="Budget"
-          aria-valuetext={`${rupees(here)}, about ${count(hereViews)} views`}
-          onChange={(e) => change(+e.target.value)}
-          onPointerUp={commit}
-        />
+        <div
+          className="curve-grab"
+          onPointerDown={press}
+          onPointerMove={(e) => grab.current && slide(e)}
+          onPointerUp={() => release(true)}
+          onPointerCancel={() => release(false)}
+        >
+          <input
+            ref={input}
+            type="range"
+            id="budget"
+            min={min}
+            max={max}
+            step={STEP}
+            value={shown}
+            aria-label="Budget"
+            aria-valuetext={`${rupees(shown)}, about ${count(shownViews)} views`}
+            onChange={(e) => key(+e.target.value)}
+          />
+        </div>
       )}
       {!loading && first > 0 && (
         <p className="note">

@@ -128,3 +128,16 @@ export async function streamPlan(
     detail: "The connection dropped before your plan was ready. Try again.",
   });
 }
+
+export const asProblem = (e: unknown): Problem =>
+  e instanceof ApiError
+    ? e.problem
+    : { status: 0, error_code: "UNEXPECTED", detail: "Something went wrong. Try again." };
+
+/** Merge changes the way the server does: lists add up, single values replace. */
+export const merge = (a: Patch, b: Patch): Patch => ({
+  ...a,
+  ...b,
+  force_include_creator_ids: [...(a.force_include_creator_ids ?? []), ...(b.force_include_creator_ids ?? [])],
+  force_exclude_creator_ids: [...(a.force_exclude_creator_ids ?? []), ...(b.force_exclude_creator_ids ?? [])],
+});

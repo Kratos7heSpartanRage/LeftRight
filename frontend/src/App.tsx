@@ -1,35 +1,27 @@
-import { ArrowRight, Plus, Redo2, Undo2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Blocks } from "./components/Blocks";
-import { BudgetCurve } from "./components/BudgetCurve";
-import { Creators, RangeBar } from "./components/Creators";
+import { ArrowRight, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Checks } from "./components/Checks";
-import { DecisionMap } from "./components/DecisionMap";
-import { Dock } from "./components/Dock";
 import { Example } from "./components/Example";
 import { Field } from "./components/Field";
-import { NotPicked, WhyNot } from "./components/NotPicked";
-import { Versus } from "./components/Versus";
-import { calm, useTween } from "./hooks/useTween";
+import { Logo } from "./components/Logo";
+import { Trouble } from "./components/Trouble";
+import { Workspace } from "./components/Workspace";
+import { calm } from "./hooks/useTween";
 import {
-  ApiError,
+  asProblem,
   getCampaign,
-  getCurve,
   getPlan,
   getReady,
+  merge,
   parseBrief,
-  revise,
   streamPlan,
   type Campaign,
-  type Curve,
-  type Exclusion,
-  type Goal,
   type Patch,
   type Plan,
   type Problem,
   type StageEvent,
 } from "./lib/api";
-import { alias, count, plural, rupees, sentence, shortRupees, words } from "./lib/format";
+import { count, plural, rupees, sentence, shortRupees, words } from "./lib/format";
 import { forget, readRecents, remember } from "./lib/recents";
 
 const EXAMPLES: [string, string][] = [
@@ -38,31 +30,11 @@ const EXAMPLES: [string, string][] = [
   ["Web series, ₹12 lakh", "A new comedy web series, and we want as many views as possible for ₹12 lakh."],
   ["Protein powder", "Protein powder for people who work out at home"],
 ];
-const GOALS: Record<Goal, [string, string]> = {
-  balanced: ["Balanced", "Views and engagement count equally"],
-  max_reach: ["Reach", "As many views as possible"],
-  max_engagement: ["Engagement", "More likes and comments"],
-  trend_focused: ["Trends", "Lean into rising topics"],
-};
 /** How many dots to draw until the real size of the pool is known. */
 const DOTS = 780;
-const GEO: Record<string, string> = { IN: "India", GLOBAL: "Anywhere" };
 
 type Stages = Partial<Record<StageEvent["stage"], StageEvent>>;
 type View = "home" | "working" | "plan";
-
-const asProblem = (e: unknown): Problem =>
-  e instanceof ApiError
-    ? e.problem
-    : { status: 0, error_code: "UNEXPECTED", detail: "Something went wrong. Try again." };
-
-/** Merge changes the way the server does: lists add up, single values replace. */
-const merge = (a: Patch, b: Patch): Patch => ({
-  ...a,
-  ...b,
-  force_include_creator_ids: [...(a.force_include_creator_ids ?? []), ...(b.force_include_creator_ids ?? [])],
-  force_exclude_creator_ids: [...(a.force_exclude_creator_ids ?? []), ...(b.force_exclude_creator_ids ?? [])],
-});
 
 const planIdFromUrl = () => location.hash.match(/^#\/plan\/([\w-]+)$/)?.[1];
 
@@ -182,7 +154,7 @@ export default function App() {
 
   if (view === "plan" && campaign && versions[index])
     return (
-      <PlanView
+      <Workspace
         campaign={campaign}
         versions={versions}
         index={index}
@@ -190,6 +162,7 @@ export default function App() {
         pool={pool?.n}
         onVersion={goTo}
         onNew={addVersion}
+        onBack={home}
         onHome={() => (setBrief(""), home())}
       />
     );
@@ -248,34 +221,6 @@ export default function App() {
   );
 }
 
-function Trouble({ p, retry, onClose }: { p: Problem; retry?: (patch: Patch) => void; onClose?: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus(), [p]);
-  const options = retry ? (p.recovery_patches ?? []) : [];
-  return (
-    <div className="trouble" role="alert" tabIndex={-1} ref={box}>
-      <p>{p.detail}</p>
-      {onClose && (
-        <button className="x" aria-label="Dismiss" onClick={onClose}>
-          <X size={18} aria-hidden="true" />
-        </button>
-      )}
-      {options.length > 0 && (
-        <>
-          <p className="muted">Each of these has been checked and would work:</p>
-          <div className="picks">
-            {options.map((o) => (
-              <button key={o.label} onClick={() => retry!(o.patch)}>
-                {o.label.replace("creator(s)", "creators").replace(/₹([\d,]+)/, (_, n) => rupees(+n.replaceAll(",", "")))}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 interface HomeProps {
   brief: string;
   setBrief: (b: string) => void;
@@ -285,6 +230,16 @@ interface HomeProps {
   onSubmit: (brief: string, answers?: { budget_inr?: number; product_category?: string }) => Promise<void>;
   onOpen: (id: string) => void;
 }
+
+/** The question is whose followers to reach, so the choices are named after people, not products. */
+const AUDIENCES: Record<string, string> = {
+  campus_lifestyle: "Students",
+  tech_gadgets: "Tech fans",
+  fitness_wellness: "Fitness fans",
+  beauty_skincare: "Skincare and beauty fans",
+  mens_grooming: "Men into grooming and style",
+  comedy_entertainment: "Comedy fans",
+};
 
 function Home({ brief, setBrief, campaign, problem, pool, onSubmit, onOpen }: HomeProps) {
   const [recents, setRecents] = useState(readRecents);
@@ -308,7 +263,9 @@ function Home({ brief, setBrief, campaign, problem, pool, onSubmit, onOpen }: Ho
   return (
     <main className="home">
       <div className="ask-side">
-        <p className="mark">Spend It Right</p>
+        <p className="mark">
+          <Logo />
+        </p>
         <h1>Know which creators deserve your budget</h1>
         <p className="lead">Describe your launch. You get one plan: who to pay, how much, and why.</p>
         <form
@@ -348,7 +305,7 @@ function Home({ brief, setBrief, campaign, problem, pool, onSubmit, onOpen }: Ho
                     aria-pressed={answers[q.field] === o}
                     onClick={() => answer(q.field, o)}
                   >
-                    {typeof o === "number" ? rupees(o) : sentence(o)}
+                    {typeof o === "number" ? rupees(o) : (AUDIENCES[o] ?? sentence(o))}
                   </button>
                 ))}
                 {q.field === "budget_inr" && <OtherBudget onPick={(n) => answer("budget_inr", n)} />}
@@ -471,427 +428,4 @@ function Working({ brief, stages, onCancel }: { brief: string; stages: Stages; o
       </div>
     </main>
   );
-}
-
-interface PlanProps {
-  campaign: Campaign;
-  versions: Plan[];
-  index: number;
-  /** True when this plan was just made, so its story is worth playing. */
-  arriving: boolean;
-  pool?: number;
-  onVersion: (i: number) => void;
-  onNew: (p: Plan) => void;
-  onHome: () => void;
-}
-
-function PlanView({ campaign, versions, index, arriving, pool, onVersion, onNew, onHome }: PlanProps) {
-  const plan = versions[index];
-  const s = plan.summary;
-  const [preview, setPreview] = useState<{ budget: number; views: number } | null>(null);
-  const [curves, setCurves] = useState<Record<string, Curve>>({});
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<{ p: Problem; retry?: (patch: Patch) => void } | null>(null);
-  const [active, setActive] = useState<string | null>(null);
-  const [openRow, setOpenRow] = useState<string | null>(null);
-  const goal = plan.objective_mode ?? campaign.campaign_spec.objective?.mode;
-  const [asking, setAsking] = useState<Exclusion | null>(null);
-  const [said, setSaid] = useState("");
-  const [copied, setCopied] = useState(false);
-  const request = useRef<AbortController>(undefined);
-
-  const blocks = useMemo(
-    () =>
-      plan.allocations.map((a) => ({
-        id: a.creator_id,
-        name: alias(a.display_alias),
-        spend: a.allocated_spend_inr,
-        posts: a.posts_allocated,
-      })),
-    [plan],
-  );
-  const pointed = plan.allocations.find((a) => a.creator_id === active);
-
-  // Once the headline scrolls away, the bar carries the two numbers that matter.
-  const headline = useRef<HTMLHeadingElement>(null);
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting), { rootMargin: "-64px 0px 0px" });
-    io.observe(headline.current!);
-    return () => io.disconnect();
-  }, []);
-
-  // A budget change moves along the same curve; anything else needs a new one.
-  const [curveOf, setCurveOf] = useState<Record<string, string>>({});
-  const curveId = curveOf[plan.plan_id] ?? plan.plan_id;
-  const curve = curves[curveId] ?? null;
-  useEffect(() => {
-    if (curve) return;
-    let live = true;
-    getCurve(curveId)
-      .then((c) => live && setCurves((m) => ({ ...m, [curveId]: c })))
-      .catch(() => {}); // The goal buttons and text box still work without it.
-    return () => {
-      live = false;
-    };
-  }, [curveId, curve]);
-
-  const change = async (body: { patch?: Patch; revision_prompt?: string }, done?: () => void) => {
-    request.current?.abort();
-    const mine = (request.current = new AbortController());
-    setBusy(true);
-    setProblem(null);
-    setSaid("");
-    try {
-      const next = await revise(plan.plan_id, body, mine.signal);
-      const keys = Object.entries(body.patch ?? {}).filter(([, v]) => (Array.isArray(v) ? v.length : v != null));
-      const budgetOnly = !body.revision_prompt && keys.length === 1 && keys[0][0] === "budget_inr";
-      if (budgetOnly) setCurveOf((m) => ({ ...m, [next.plan_id]: curveId }));
-      onNew(next);
-      setSaid((body.revision_prompt ? understoodAs(next) : "") + describe(next, plan));
-      done?.();
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return;
-      setProblem({
-        p: asProblem(e),
-        // Keep what was asked for: the fix goes on top of it.
-        retry: (fix) =>
-          void change({ ...body, patch: merge(body.patch ?? {}, fix) }, done),
-      });
-    } finally {
-      if (request.current === mine) {
-        setBusy(false);
-        setPreview(null);
-      }
-    }
-  };
-
-  useEffect(() => () => request.current?.abort(), []);
-  useEffect(() => setProblem(null), [plan]);
-  useEffect(() => {
-    const keys = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement).matches?.("input:not([type=range]), textarea");
-      if (typing || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
-      const to = index + (e.shiftKey ? 1 : -1);
-      if (versions[to]) {
-        e.preventDefault();
-        onVersion(to);
-        setSaid("");
-      }
-    };
-    addEventListener("keydown", keys);
-    return () => removeEventListener("keydown", keys);
-  }, [index, versions, onVersion]);
-
-  const budget = useTween(preview?.budget ?? s.budget_inr, preview ? 0 : 500);
-  const views = useTween(preview?.views ?? s.expected_views.median, preview ? 0 : 700);
-  const step = (by: number) => (onVersion(index + by), setSaid(""));
-  const fresh = new Set(plan.delta_vs_parent?.creators_added ?? []);
-  const flags = plan.provenance_flags;
-
-  const pick = (id: string) => {
-    setOpenRow(id);
-    document.getElementById(`c-${id}`)?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" });
-  };
-  const spec = campaign.campaign_spec;
-  const minFit = spec.constraints?.min_brand_fit ?? 0.7;
-  const minSteady = spec.constraints?.min_reliability ?? 0.75;
-  const less = Math.max(Math.round((s.budget_inr * 0.6) / 1e5), 1);
-  const biggest = plan.allocations[0] && alias(plan.allocations[0].display_alias);
-  const ideas = [
-    s.budget_inr > 2e5 && `Cut it to ₹${less} lakh`,
-    goal === "max_reach" ? "Focus on engagement" : "Focus on reach",
-    s.creators_selected > 4 && `Use at most ${s.creators_selected - 1} creators`,
-    biggest?.includes("#") && `Drop ${biggest}`,
-  ].filter(Boolean) as string[];
-  const understood = [
-    spec.product_category && sentence(spec.product_category),
-    spec.target_audience?.persona !== "general_consumers" && spec.target_audience?.persona && sentence(spec.target_audience.persona),
-    GEO[spec.target_audience?.geo_country ?? ""],
-    plural(spec.campaign_duration_weeks ?? 4, "week"),
-  ].filter(Boolean) as string[];
-
-  return (
-    <div className="plan">
-      <header className="top">
-        <button className="mark" onClick={onHome}>
-          Spend It Right
-        </button>
-        <p className="glance" data-on={scrolled} aria-hidden="true">
-          <b>{rupees(Math.round(budget / 1000) * 1000)}</b> for about {count(views)} views
-        </p>
-        <div className="history" role="group" aria-label="Versions of this plan">
-          {versions.length > 1 && (
-            <>
-              <button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={index === 0} onClick={() => step(-1)}>
-                <Undo2 size={19} aria-hidden="true" />
-              </button>
-              <button
-                aria-label="Redo"
-                title="Redo (Ctrl+Shift+Z)"
-                disabled={index === versions.length - 1}
-                onClick={() => step(1)}
-              >
-                <Redo2 size={19} aria-hidden="true" />
-              </button>
-            </>
-          )}
-          {versions.length > 1 &&
-            versions.map((v, i) => (
-              <button
-                key={v.plan_id}
-                aria-pressed={i === index}
-                onClick={() => (onVersion(i), setSaid(""))}
-                title={`Version ${i + 1}: ${rupees(v.summary.budget_inr)}, about ${count(v.summary.expected_views.median)} views`}
-              >
-                {i + 1}
-              </button>
-            ))}
-        </div>
-        <button className="new" onClick={onHome}>
-          <Plus size={18} aria-hidden="true" />
-          New plan
-        </button>
-      </header>
-
-      <main data-busy={busy}>
-        <section className="field band headline">
-          <div className="hero">
-            <div className="verdict">
-              <p className="brief-line">{campaign.raw_brief}</p>
-              <h1 ref={headline}>
-                <span>{rupees(Math.round(budget / 1000) * 1000)} could bring about</span> {count(views)} views
-              </h1>
-              <div className="likely">
-                <RangeBar range={s.expected_views} max={s.expected_views.high} colour="var(--mint)" />
-                <p>
-                  <span>{count(s.expected_views.low)} at the low end</span>
-                  <span>{count(s.expected_views.high)} at the high end</span>
-                </p>
-              </div>
-              <p className="lead">
-                {preview
-                  ? "Let go to rebuild the plan at this budget."
-                  : `${plural(s.creators_selected, "creator")}, ${plural(s.total_posts, "post")}, over ${plural(campaign.campaign_spec.campaign_duration_weeks ?? 4, "week")}.`}
-              </p>
-            </div>
-            <DecisionMap
-              plan={plan}
-              minFit={minFit}
-              minSteady={minSteady}
-              pool={pool}
-              play={arriving && versions.length === 1}
-              active={active}
-              onHover={setActive}
-              onPick={pick}
-              onAsk={setAsking}
-            />
-          </div>
-          <h2>Where every rupee goes</h2>
-          <Blocks items={blocks} unspent={s.unspent_inr} active={active} onHover={setActive} onPick={pick} />
-          <p className="pointed">
-            {pointed ? (
-              <>
-                <b>{alias(pointed.display_alias)}</b> gets {rupees(pointed.allocated_spend_inr)} for{" "}
-                {plural(pointed.posts_allocated, "post")}, about {count(pointed.predicted_views.median)} views
-              </>
-            ) : (
-              "Each block is one creator's share, drawn to scale. Select one to see why."
-            )}
-          </p>
-        </section>
-
-        <section className="band shape">
-          <div>
-            <h2>Try another budget</h2>
-            <BudgetCurve
-              key={curveId}
-              curve={curve}
-              budget={s.budget_inr}
-              views={s.expected_views.median}
-              busy={busy}
-              onPreview={setPreview}
-              onCommit={(b) => void change({ patch: { budget_inr: b } })}
-            />
-          </div>
-          <div>
-            <h2>What matters most?</h2>
-            <div className="goals" role="group" aria-label="Goal">
-              {(Object.keys(GOALS) as Goal[]).map((g) => (
-                <button
-                  key={g}
-                  aria-pressed={goal === g}
-                  onClick={() => goal !== g && void change({ patch: { objective_mode: g } })}
-                >
-                  <b>{GOALS[g][0]}</b>
-                  <small>{GOALS[g][1]}</small>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="band">
-          <div className="title-row">
-            <h2>Who gets the money</h2>
-            <div>
-              <button
-                className="quiet"
-                onClick={() =>
-                  void navigator.clipboard.writeText(location.href).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1800);
-                  })
-                }
-              >
-                {copied ? "Link copied" : "Copy link"}
-              </button>
-              <button className="quiet" onClick={() => download(plan)}>
-                Download as CSV
-              </button>
-            </div>
-          </div>
-          <Creators
-            allocations={plan.allocations}
-            open={openRow}
-            active={active}
-            fresh={fresh}
-            onHover={setActive}
-            onToggle={(id) => setOpenRow(openRow === id ? null : id)}
-            onDrop={(id) => void change({ patch: { force_exclude_creator_ids: [id] } })}
-          />
-        </section>
-
-        <Versus plan={plan} />
-
-        <section className="band">
-          <h2>Who didn't make it</h2>
-          <p className="muted">
-            {plural(plan.exclusions.length, "creator")} were considered and left out. Ask about anyone, or add them back.
-          </p>
-          <NotPicked
-            plan={plan}
-            onAsk={setAsking}
-          />
-        </section>
-
-        <footer className="band about">
-          <div>
-            <h2>What I understood</h2>
-            <p>{understood.join(", ")}.</p>
-            <ul>
-              {campaign.inferred_defaults
-                .filter((d) => d.field !== "platforms")
-                .map((d) => (
-                  <li key={d.field}>{d.reason}</li>
-                ))}
-            </ul>
-          </div>
-          <div>
-            <h2>What to keep in mind</h2>
-            <ul>
-              <li>Prices are simulated from follower counts. Real quotes will differ.</li>
-              <li>View forecasts come from ordinary posts, not paid ones, and don't predict sales.</li>
-              <li>
-                {flags.creators_are_simulated
-                  ? "These creators are invented for the demo."
-                  : "Creators are real YouTube channels, shown without their names."}
-              </li>
-              {flags.trends_simulated && <li>Topic trends are simulated.</li>}
-              {(flags.degraded_agents ?? []).length > 0 && (
-                <li>Part of the analysis was unavailable, so this plan uses saved or cautious estimates.</li>
-              )}
-              {(flags.relaxed_defaults ?? []).includes("min_rising_topic_budget_share") && (
-                <li>Too few suitable creators cover rising topics, so the plan doesn't insist on them.</li>
-              )}
-            </ul>
-          </div>
-        </footer>
-      </main>
-      <Dock
-        busy={busy}
-        said={said}
-        trouble={problem && <Trouble {...problem} onClose={() => setProblem(null)} />}
-        ideas={ideas}
-        onSay={(text, done) => void change({ revision_prompt: text }, done)}
-        onUndo={index > 0 ? () => step(-1) : undefined}
-        onDismiss={() => setSaid("")}
-      />
-      {asking && (
-        <WhyNot
-          key={asking.creator_id}
-          plan={plan}
-          minFit={minFit}
-          minSteady={minSteady}
-          creator={asking}
-          onClose={() => setAsking(null)}
-          onInclude={(override) => {
-            setAsking(null);
-            void change({ patch: { force_include_creator_ids: [asking.creator_id], override_guardrails: override } });
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-/** Say back what a typed request was taken to mean, so nothing is dropped silently. */
-function understoodAs(plan: Plan): string {
-  const c = plan.changes;
-  if (!c) return "";
-  const parts = [
-    c.budget_inr && `a ${rupees(c.budget_inr)} budget`,
-    c.objective_mode && `${GOALS[c.objective_mode][0].toLowerCase()} first`,
-    c.min_creators && c.min_creators === c.max_creators
-      ? `exactly ${plural(c.min_creators, "creator")}`
-      : [
-          c.min_creators && `at least ${plural(c.min_creators, "creator")}`,
-          c.max_creators && `at most ${plural(c.max_creators, "creator")}`,
-        ]
-          .filter(Boolean)
-          .join(", "),
-    c.force_include_creator_ids?.length && `${plural(c.force_include_creator_ids.length, "creator")} added`,
-    c.force_exclude_creator_ids?.length && `${plural(c.force_exclude_creator_ids.length, "creator")} removed`,
-  ].filter(Boolean);
-  return `I heard: ${parts.join(", ")}. `;
-}
-
-function describe(next: Plan, old: Plan): string {
-  const d = next.delta_vs_parent;
-  if (!d) return "";
-  const names = new Map([...old.allocations, ...next.allocations].map((a) => [a.creator_id, alias(a.display_alias)]));
-  const list = (ids: string[]) =>
-    ids.length > 2 ? plural(ids.length, "creator") : ids.map((i) => names.get(i) ?? i).join(" and ");
-  const parts = [
-    d.creators_added.length && `${list(d.creators_added)} joined`,
-    d.creators_dropped.length && `${list(d.creators_dropped)} left`,
-  ].filter(Boolean);
-  const change = d.views_median_delta;
-  const effect =
-    Math.abs(change) < 1 ? "The view forecast is unchanged." : `That's about ${count(Math.abs(change))} ${change > 0 ? "more" : "fewer"} views than before.`;
-  return `${parts.length ? `${parts.join(", ")}. ` : ""}${effect}`;
-}
-
-function download(plan: Plan) {
-  const cell = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
-  const rows = [
-    ["Creator", "Size", "Posts", "Spend (INR, simulated)", "Views: low", "Views: middle", "Views: high", "Reason"],
-    ...plan.allocations.map((a) => [
-      alias(a.display_alias),
-      words(a.tier),
-      a.posts_allocated,
-      a.allocated_spend_inr,
-      Math.round(a.predicted_views.low),
-      Math.round(a.predicted_views.median),
-      Math.round(a.predicted_views.high),
-      a.deterministic_rationale,
-    ]),
-  ];
-  // The byte-order mark makes Excel read the rupee sign correctly.
-  const blob = new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `plan-${shortRupees(plan.summary.budget_inr).slice(1)}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

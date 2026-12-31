@@ -34,7 +34,7 @@ export function Versus({ plan }: { plan: Plan }) {
           ? "Slightly more views than buying the biggest names"
           : "Buying the biggest names would forecast more views here";
   return (
-    <section className="band versus">
+    <section className="versus">
       <h2>{title}</h2>
       <p className="muted">
         Same budget, same prices. The other option is {plural(data.baseline.creators_selected, "creator")} chosen only by
