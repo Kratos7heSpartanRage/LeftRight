@@ -174,19 +174,26 @@ class AnomalyScorer:
                 scales[feat] = _robust_scale(arr)
         return TierStats(median=medians, scale=scales)
 
+    def decisions(self, creators: Sequence[CreatorAuditInput]) -> list[float]:
+        """Raw IsolationForest decisions for many creators in one (much faster) call."""
+        if self._model is None:
+            raise RuntimeError("AnomalyScorer must be fitted before calling decisions().")
+        X_scaled = self._scaler.transform(self._to_matrix(list(creators)))
+        return [float(d) for d in self._model.decision_function(X_scaled)]
+
     def score(
-        self, creator: CreatorAuditInput
+        self, creator: CreatorAuditInput, raw_decision: float | None = None
     ) -> tuple[float, AnomalySeverity, list[AnomalyIndicator]]:
         """Score one creator against fitted baseline.
 
-        Returns ``(reliability_score, anomaly_severity, anomaly_indicators)``.
+        Returns ``(reliability_score, anomaly_severity, anomaly_indicators)``. Pass
+        ``raw_decision`` from ``decisions()`` when scoring a batch.
         """
         if self._model is None or self._global_stats is None:
             raise RuntimeError("AnomalyScorer must be fitted before calling score().")
 
-        X = self._to_matrix([creator])
-        X_scaled = self._scaler.transform(X)
-        raw_decision = float(self._model.decision_function(X_scaled)[0])
+        if raw_decision is None:
+            raw_decision = self.decisions([creator])[0]
 
         # Map IsolationForest decision score to [0.25, 1.0] (higher = more reliable).
         span = max(self._train_score_high - self._train_score_low, 1e-6)

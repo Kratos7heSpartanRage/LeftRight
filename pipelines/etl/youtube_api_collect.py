@@ -11,6 +11,8 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -59,6 +61,29 @@ VERTICAL_DISCOVERY_QUERIES: dict[str, list[str]] = {
     ],
 }
 
+# Searched only with --recent-uploads, on top of the queries above, to deepen thin niches.
+EXTRA_VIDEO_QUERIES: dict[str, list[str]] = {
+    "beauty_skincare": ["best sunscreen india review hindi", "face serum moisturiser review india"],
+    "campus_lifestyle": ["college student hostel essentials india", "study routine student vlog hindi"],
+    "fitness_wellness": [
+        "running shoes review india",
+        "whey protein review india hindi",
+        "yoga for beginners hindi",
+    ],
+    "mens_grooming": [
+        "best trimmer for men india review",
+        "beard growth oil men hindi",
+        "mens face wash skincare routine hindi",
+    ],
+    "comedy_entertainment": ["comedy web series hindi new episode", "stand up comedy hindi"],
+    "tech_gadgets": [
+        "best earbuds under 2000 india review",
+        "smartwatch review india hindi",
+        "best laptop for students india",
+        "power bank bluetooth speaker review hindi",
+    ],
+}
+
 _ISO_DURATION_RE = re.compile(
     r"^P(?:(?P<days>\d+)D)?(?:T(?:(?P<hours>\d+)H)?(?:(?P<minutes>\d+)M)?(?:(?P<seconds>\d+)S)?)?$"
 )
@@ -83,22 +108,36 @@ def classify_content_format(duration_sec: int) -> str:
     return "short" if duration_sec <= 60 else "long_form"
 
 
+class QuotaBudgetError(RuntimeError):
+    """The next call would exceed the caller's quota budget."""
+
+
 class YouTubeCollector:
     """Quota-aware YouTube Data API v3 client."""
 
-    def __init__(self, api_key: str, timeout: float = 20.0) -> None:
+    def __init__(
+        self, api_key: str, timeout: float = 20.0, max_quota_units: int | None = None
+    ) -> None:
         self.api_key = api_key
         self.quota_units_used = 0
+        self.max_quota_units = max_quota_units
+        self._quota_lock = threading.Lock()
         self.client = httpx.Client(base_url=YOUTUBE_API_BASE, timeout=timeout)
 
     def close(self) -> None:
         self.client.close()
 
     def _get(self, endpoint: str, params: dict[str, Any], unit_cost: int) -> dict[str, Any]:
+        with self._quota_lock:
+            if (
+                self.max_quota_units is not None
+                and self.quota_units_used + unit_cost > self.max_quota_units
+            ):
+                raise QuotaBudgetError(f"quota budget of {self.max_quota_units} units reached")
+            self.quota_units_used += unit_cost
         merged = {**params, "key": self.api_key}
         resp = self.client.get(endpoint, params=merged)
         resp.raise_for_status()
-        self.quota_units_used += unit_cost
         return resp.json()
 
     def discover_channels(self, per_query: int = 20) -> list[tuple[str, str]]:
@@ -122,6 +161,43 @@ class YouTubeCollector:
                     cid = item.get("snippet", {}).get("channelId") or item.get("id", {}).get("channelId")
                     if cid and cid not in discovered:
                         discovered[cid] = vertical
+        return list(discovered.items())
+
+    def discover_recent_uploaders(
+        self, min_age_days: int, max_age_days: int = 90
+    ) -> list[tuple[str, str]]:
+        """Discover channels through their recent videos (100 units/query).
+
+        The window matches the maturity filter, so every channel found has a usable recent post.
+        Verticals take turns, so --target-creators does not starve the later ones.
+        """
+        now = datetime.now(UTC)
+        window = {
+            "publishedAfter": (now - timedelta(days=max_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "publishedBefore": (now - timedelta(days=min_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        by_vertical: dict[str, list[str]] = {}
+        for vertical, queries in VERTICAL_DISCOVERY_QUERIES.items():
+            found = by_vertical.setdefault(vertical, [])
+            for query in [*queries, *EXTRA_VIDEO_QUERIES.get(vertical, [])]:
+                data = self._get(
+                    "/search",
+                    {
+                        "part": "snippet",
+                        "q": query,
+                        "type": "video",
+                        "regionCode": "IN",
+                        "maxResults": 50,
+                        **window,
+                    },
+                    unit_cost=100,
+                )
+                found.extend(i["snippet"]["channelId"] for i in data.get("items", []))
+        discovered: dict[str, str] = {}
+        for rank in range(max(map(len, by_vertical.values()))):
+            for vertical, found in by_vertical.items():
+                if rank < len(found):
+                    discovered.setdefault(found[rank], vertical)
         return list(discovered.items())
 
     def fetch_channels_metadata(
@@ -160,6 +236,7 @@ class YouTubeCollector:
                         "raw_channel_id": cid,
                         "primary_topic_slug": vertical_map.get(cid, "general"),
                         "country_code": snippet.get("country") or "IN",
+                        "country_stated": bool(snippet.get("country")),
                         "latest_followers": int(stats["subscriberCount"])
                         if "subscriberCount" in stats and not stats.get("hiddenSubscriberCount")
                         else None,
@@ -237,16 +314,23 @@ def collect_and_pseudonymize(
     max_posts_per_creator: int,
     min_age_days: int,
     out_dir: Path,
+    recent_uploads: bool = False,
+    max_quota_units: int | None = None,
 ) -> tuple[Path, Path, int]:
     """Run collection, pseudonymization, maturity filtering, and Parquet export."""
     fetched_at, expires_at = compute_ttl_timestamps(ttl_days=30)
     maturity_cutoff = fetched_at - timedelta(days=min_age_days)
 
-    collector = YouTubeCollector(api_key=api_key)
+    collector = YouTubeCollector(api_key=api_key, max_quota_units=max_quota_units)
     try:
         pairs_dict = dict(seed_pairs)
         if discover and len(pairs_dict) < target_creators:
-            for cid, topic in collector.discover_channels(per_query=25):
+            found = (
+                collector.discover_recent_uploaders(min_age_days)
+                if recent_uploads
+                else collector.discover_channels(per_query=25)
+            )
+            for cid, topic in found:
                 if cid not in pairs_dict:
                     pairs_dict[cid] = topic
                 if len(pairs_dict) >= target_creators:
@@ -255,10 +339,39 @@ def collect_and_pseudonymize(
         selected_pairs = list(pairs_dict.items())[:target_creators]
         channels = collector.fetch_channels_metadata(selected_pairs)
 
+        if recent_uploads:  # Do not spend quota on channels that state another country.
+            channels = [ch for ch in channels if ch["country_code"] == "IN"]
+            stated = sum(ch["country_stated"] for ch in channels)
+            print(f"{len(channels)} channels kept; {stated} state India, the rest state no country")
+
+        stop = threading.Event()
+
+        def fetch_videos(ch: dict[str, Any]) -> list[dict[str, Any]]:
+            """Videos of one channel; empty once quota runs out, so finished work is kept."""
+            if stop.is_set():
+                return []
+            try:
+                ids = collector.fetch_upload_video_ids(
+                    ch["uploads_playlist_id"], max_posts=max_posts_per_creator
+                )
+                return collector.fetch_videos_details(ids)
+            except QuotaBudgetError:
+                stop.set()
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in (403, 429):
+                    raise
+                stop.set()
+            return []
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            all_videos = list(pool.map(fetch_videos, channels))
+        if stop.is_set():
+            print("Quota ran out: channels not yet fetched have no posts.")
+
         creator_rows: list[dict[str, Any]] = []
         post_rows: list[dict[str, Any]] = []
 
-        for idx, ch in enumerate(channels, start=1):
+        for idx, (ch, videos) in enumerate(zip(channels, all_videos, strict=True), start=1):
             creator_id = make_pseudonym_id("cr_in", idx, width=3)
             ext_hash = hash_external_id(ch["raw_channel_id"], salt)
             topic_slug = ch["primary_topic_slug"]
@@ -279,13 +392,6 @@ def collect_and_pseudonymize(
                 }
             )
 
-            video_ids = collector.fetch_upload_video_ids(
-                ch["uploads_playlist_id"], max_posts=max_posts_per_creator
-            )
-            if not video_ids:
-                continue
-
-            videos = collector.fetch_videos_details(video_ids)
             for v in videos:
                 snippet = v.get("snippet", {})
                 stats = v.get("statistics", {})
@@ -335,6 +441,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Collect pseudonymized Indian YouTube corpus.")
     parser.add_argument("--seed-file", type=Path, default=None, help="Optional CSV with channel_id,primary_topic_slug")
     parser.add_argument("--discover", action="store_true", help="Use search.list discovery across 6 Indian verticals")
+    parser.add_argument(
+        "--recent-uploads",
+        action="store_true",
+        help="With --discover: find channels through recent videos and skip stated non-Indian ones",
+    )
+    parser.add_argument("--max-quota", type=int, default=None, help="Stop before using more units")
     parser.add_argument("--target-creators", type=int, default=250)
     parser.add_argument("--max-posts-per-creator", type=int, default=120)
     parser.add_argument("--min-age-days", type=int, default=21)
@@ -359,6 +471,8 @@ def main() -> None:
         max_posts_per_creator=args.max_posts_per_creator,
         min_age_days=args.min_age_days,
         out_dir=args.out_dir,
+        recent_uploads=args.recent_uploads,
+        max_quota_units=args.max_quota,
     )
     print(f"Saved creators -> {creators_path}")
     print(f"Saved posts    -> {posts_path}")
