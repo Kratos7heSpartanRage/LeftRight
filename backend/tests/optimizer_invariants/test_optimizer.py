@@ -146,6 +146,21 @@ def test_guardrails_beat_reach_and_disagreement_is_reported():
     assert "fraud" not in flagged.detail.lower()
 
 
+def test_disagreement_needs_a_relevant_creator_another_agent_wanted():
+    good = [candidate(f"g{i}", 50_000, 100_000, 3_000, growth=0) for i in range(5)]
+    held = [
+        candidate("forecast", 50_000, 400_000, 9_000, rel=0.4, growth=0),  # Great value, unsteady.
+        candidate("topic", 50_000, 10_000, 100, rel=0.4, growth=6),  # Rising topic, poor value.
+        candidate("nobody", 50_000, 10_000, 100, rel=0.4, growth=0),
+        candidate("off_topic", 50_000, 400_000, 9_000, rel=0.4, fit=0.2, growth=6),
+    ]
+    cfg = SolverConfig(budget_inr=250_000, rising_floor=0)
+    pool = [*good, *held]
+    found = build_exclusions({c.creator_id: c for c in pool}, solve(pool, cfg), cfg)
+    wanted = {e.creator_id: e.supported_by for e in found if e.agent_disagreement}
+    assert wanted == {"forecast": ["influencer_intel"], "topic": ["trend_scout"]}
+
+
 def test_override_applies_only_to_the_named_creator_and_never_to_safety():
     pool = [*worked_pool(), candidate("unsafe", 50_000, 9e6, 5e5, safety=False)]
     cfg = SolverConfig(

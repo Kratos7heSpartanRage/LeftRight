@@ -33,6 +33,7 @@ from app.schemas.plan import (
     ExplainResponse,
     GeneratePlanRequest,
     Narrative,
+    PlanLimits,
     PlanPatch,
     PlanResponse,
     ProvenanceFlags,
@@ -246,6 +247,12 @@ def compose_plan(
         created_at=datetime.now(UTC),
         objective_mode=cfg.objective_mode,
         changes=changes,
+        limits=PlanLimits(
+            min_brand_fit=cfg.min_brand_fit,
+            min_reliability=cfg.min_reliability,
+            min_creators=cfg.min_creators,
+            max_creators=cfg.max_creators,
+        ),
         solver_metadata=SolverMetadata(
             solve_time_ms=round(sol.solve_time_ms, 2),
             mip_gap=sol.mip_gap,

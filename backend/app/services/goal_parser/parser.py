@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.adapters.ports import CategoryMatch
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.schemas.campaign import (
@@ -18,6 +20,7 @@ from app.schemas.campaign import (
     FollowUpQuestion,
     InferredDefault,
     Objective,
+    ProductCategory,
     TargetAudience,
 )
 from app.services.goal_parser.currency import extract_budget_inr
@@ -25,6 +28,18 @@ from app.services.goal_parser.extraction import RawGoalExtraction, deterministic
 from app.services.goal_parser.llm import LLMUnavailableError, llm_extraction
 from app.services.optimizer.types import OBJECTIVE_WEIGHTS, default_min_creators
 
+# The kinds of creator in the pool, in the words used to look for them. Products outside these
+# (food, travel, home...) need the manager to say whose followers are closest to their customers.
+CREATOR_KINDS: dict[ProductCategory, str] = {
+    "campus_lifestyle": "campus life and student creators",
+    "tech_gadgets": "tech and gadget creators",
+    "fitness_wellness": "fitness and workout creators",
+    "beauty_skincare": "skincare and beauty creators",
+    "mens_grooming": "men's grooming and style creators",
+    "comedy_entertainment": "comedy and entertainment creators",
+}
+MIN_MATCHES = 8  # Fewer than this rarely leaves a plan once risk checks are applied.
+MAX_OPTIONS = 4
 _DURATION = re.compile(r"\b(\d{1,2}|a|one|two|three|next)\s*[- ]?(week|month)s?\b", re.IGNORECASE)
 _WORD_NUM = {"a": 1, "one": 1, "next": 1, "two": 2, "three": 3}
 _INDIA = re.compile(r"₹|\b(rs\.?|inr|lakhs?|crores?|india|indian|hindi)\b", re.IGNORECASE)
@@ -61,7 +76,10 @@ def _duration_weeks(text: str) -> int | None:
 
 
 def build_spec(
-    brief: str, raw: RawGoalExtraction, clarifications: Clarifications | None
+    brief: str,
+    raw: RawGoalExtraction,
+    clarifications: Clarifications | None,
+    matches: Sequence[CategoryMatch] | None = None,
 ) -> tuple[CampaignSpec, list[InferredDefault], list[FollowUpQuestion], list[str]]:
     """Pure policy: turn semantics plus regex numbers into a typed spec."""
     answers = clarifications or Clarifications()
@@ -88,12 +106,21 @@ def build_spec(
         )
 
     category = answers.product_category or raw.product_category
-    if category is None:
+    keywords = raw.product_keywords
+    if answers.product_category in CREATOR_KINDS:
+        keywords = [CREATOR_KINDS[answers.product_category]]
+    elif category in (None, "other") or (
+        sum(m.fitting for m in matches) < MIN_MATCHES if matches else category not in CREATOR_KINDS
+    ):
+        ask = "Whose followers are closest to your customers?"
+        if category not in (None, "other"):
+            ask = f"Few of our creators cover this product. {ask}"
+        ranked = [m.category for m in matches or () if m.category in CREATOR_KINDS]
         questions.append(
             FollowUpQuestion(
                 field="product_category",
-                question="What kind of product are you promoting?",
-                options=["beauty_skincare", "mens_grooming", "fitness_wellness", "tech_gadgets"],
+                question=ask,
+                options=[*(ranked or CREATOR_KINDS)][:MAX_OPTIONS],
             )
         )
 
@@ -140,7 +167,7 @@ def build_spec(
     spec = CampaignSpec(
         brand_positioning=raw.brand_positioning or "mass_market",
         product_category=category,
-        product_keywords=[k.strip().lower()[:40] for k in raw.product_keywords if k.strip()],
+        product_keywords=[k.strip().lower()[:40] for k in keywords if k.strip()],
         target_audience=TargetAudience(**audience),
         budget_inr=budget,
         campaign_duration_weeks=weeks,
@@ -156,8 +183,12 @@ def build_spec(
 
 
 async def parse_goal(
-    settings: Settings, brief: str, clarifications: Clarifications | None = None
+    settings: Settings,
+    brief: str,
+    clarifications: Clarifications | None = None,
+    rank: Callable[[str], Awaitable[list[CategoryMatch] | None]] | None = None,
 ) -> ParsedGoal:
+    """``rank`` orders the kinds of creator by closeness to the brief, when that is available."""
     start = time.perf_counter()
     text = gate_input(brief)
     rules = deterministic_extraction(text)
@@ -180,6 +211,8 @@ async def parse_goal(
             "BRIEF_NOT_UNDERSTOOD",
             "This does not look like a campaign brief. Tell me the product, audience and budget.",
         )
-    spec, defaults, questions, notes = build_spec(text, raw, clarifications)
+    answered = clarifications is not None and clarifications.product_category is not None
+    matches = await rank(text) if rank and not answered else None
+    spec, defaults, questions, notes = build_spec(text, raw, clarifications, matches)
     latency = round((time.perf_counter() - start) * 1000)
     return ParsedGoal(spec, source, latency, defaults, questions, notes)

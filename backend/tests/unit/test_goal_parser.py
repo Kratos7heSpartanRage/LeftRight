@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.adapters.ports import CategoryMatch
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.schemas.campaign import Clarifications
@@ -71,6 +72,48 @@ async def test_only_blocking_questions_are_asked_and_answers_win():
     assert answered.questions == []
     assert answered.spec.budget_inr == 600_000
     assert answered.spec.constraints.min_creators == 3
+
+
+INTERIOR = "An interior business for low cost homes for middle class people with budget 5 lakh"
+
+
+def ranked(*rows):
+    async def rank(brief):
+        return [CategoryMatch(*r) for r in rows]
+
+    return rank
+
+
+async def test_unfamiliar_products_are_offered_the_closest_creators_first():
+    rank = ranked(
+        ("campus_lifestyle", 0.74, 13), ("mens_grooming", 0.71, 6), ("tech_gadgets", 0.65, 1),
+        ("fitness_wellness", 0.58, 1), ("beauty_skincare", 0.53, 0),
+    )  # fmt: skip
+    [q] = (await parse_goal(OFFLINE, INTERIOR, rank=rank)).questions
+    assert q.options == ["campus_lifestyle", "mens_grooming", "tech_gadgets", "fitness_wellness"]
+    # Without a ranking the choices are still kinds of creator that exist.
+    [q] = (await parse_goal(OFFLINE, INTERIOR)).questions
+    assert set(q.options) <= parser.CREATOR_KINDS.keys()
+
+
+async def test_the_answer_reaches_the_scoring_keywords():
+    g = await parse_goal(OFFLINE, INTERIOR, Clarifications(product_category="tech_gadgets"))
+    assert g.questions == []
+    assert g.spec.product_keywords == [parser.CREATOR_KINDS["tech_gadgets"]]
+
+
+@pytest.mark.parametrize(
+    ("brief", "fitting", "asks"),
+    [
+        ("Launching a coffee brand with budget 5 lakh", 0, True),  # No food creators in the pool.
+        ("New sneakers for young people, budget 8 lakh", 58, False),  # Fitness creators fit.
+        ("Mutual fund app for salaried people, budget 10 lakh", 1, True),  # "app", but no match.
+        ("Wireless earbuds for gamers, budget 10 lakh", 81, False),
+    ],
+)
+async def test_products_we_cannot_serve_ask_instead_of_failing(brief, fitting, asks):
+    g = await parse_goal(OFFLINE, brief, rank=ranked(("tech_gadgets", 0.5, fitting)))
+    assert [q.field for q in g.questions] == ["product_category"] * asks
 
 
 async def test_out_of_range_budget_asks_instead_of_guessing():

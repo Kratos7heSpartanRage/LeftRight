@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from statistics import median
 
 from app.adapters.narrator import format_compact, format_inr
 from app.schemas.common import Interval
@@ -189,33 +190,55 @@ def _guardrail_detail(c: Candidate, codes: list[str], cfg: SolverConfig) -> str:
     return "; ".join(parts[code] for code in codes)
 
 
+def _views_per_1000(c: Candidate) -> float:
+    return 1000 * c.prediction.pred_views_med / c.slot_costs[0]
+
+
+def _supporters(
+    c: Candidate, codes: Sequence[str], typical: float | None, cfg: SolverConfig
+) -> list[str]:
+    """Agents that wanted a relevant creator the Auditor held back as risky."""
+    risk = {"HIGH_ANOMALY_FLAG", "RELIABILITY_BELOW_MIN", "SAFETY_GATE_FAILED"}
+    if not risk & set(codes) or c.audit.brand_fit_score < cfg.min_brand_fit:
+        return []
+    agents = []
+    if c.trend.direction == "rising":
+        agents.append("trend_scout")
+    if typical is not None and _views_per_1000(c) >= typical:
+        agents.append("influencer_intel")
+    return agents
+
+
 def build_exclusions(
     by_id: Mapping[str, Candidate], sol: Solution, cfg: SolverConfig
 ) -> list[Exclusion]:
     ranked: list[tuple[int, float, Exclusion]] = []
+    # What the plan typically gets for its money: the bar for calling a forecast attractive.
+    typical = median(_views_per_1000(by_id[i]) for i in sol.posts) if sol.posts else None
     for cid, c in by_id.items():
         if cid in sol.posts:
             continue
         utility = _utility_per_lakh(c, 0, cfg, sol)
         codes = guardrail_codes(c, cfg)
-        disagreement = False
+        supporters: list[str] = []
         if cid in cfg.force_exclude:
             kind, codes, detail = "manager_override", ["MANAGER_EXCLUDED"], "Excluded by you."
         elif codes:
             kind = "guardrail"
             detail = f"Filtered by Campaign Auditor: {_guardrail_detail(c, codes, cfg)}."
-            risk = {"HIGH_ANOMALY_FLAG", "RELIABILITY_BELOW_MIN", "SAFETY_GATE_FAILED"}
-            disagreement = (
-                c.is_rising
-                and bool(risk & set(codes))
-                and c.audit.brand_fit_score >= cfg.min_brand_fit
-            )
-            if disagreement:
+            supporters = _supporters(c, codes, typical, cfg)
+            if "trend_scout" in supporters:
                 detail += (
                     f" Trend Scout is positive ('{c.trend.topic_slug}' "
-                    f"{c.trend.forecast_growth_pct:+.1f}%), but risk guardrails take precedence "
-                    "over trend momentum and reach."
+                    f"{c.trend.forecast_growth_pct:+.1f}%)."
                 )
+            if "influencer_intel" in supporters:
+                detail += (
+                    f" Influencer Intel is positive ({_views_per_1000(c):,.0f} forecast views per "
+                    f"₹1,000; the chosen creators' median is {typical:,.0f})."
+                )
+            if supporters:
+                detail += " Risk guardrails take precedence over trend momentum and reach."
         else:
             kind = "economic_tradeoff"
             cap = cfg.max_share * cfg.budget_inr
@@ -239,13 +262,14 @@ def build_exclusions(
                 "exclusion_type": kind,
                 "reason_codes": codes,
                 "detail": detail,
-                "agent_disagreement": disagreement,
+                "agent_disagreement": bool(supporters),
+                "supported_by": supporters,
                 "trend_evidence": _trend(c),
                 "audit_evidence": _audit(c),
             }
         )
         severe = c.audit.anomaly_severity == "high"
-        order = (0 if severe else 1) if disagreement else 2 if kind == "guardrail" else 3
+        order = (0 if severe else 1) if supporters else 2 if kind == "guardrail" else 3
         ranked.append((order, -utility, exclusion))
     return [e for _, _, e in sorted(ranked, key=lambda r: (r[0], r[1], r[2].creator_id))]
 

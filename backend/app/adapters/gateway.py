@@ -17,7 +17,12 @@ import structlog
 from pydantic import ValidationError
 
 from app.adapters.mocks import MockAuditorAdapter, MockIntelAdapter
-from app.adapters.ports import AgentUnavailableError, CampaignAuditorPort, InfluencerIntelPort
+from app.adapters.ports import (
+    AgentUnavailableError,
+    CampaignAuditorPort,
+    CategoryMatch,
+    InfluencerIntelPort,
+)
 from app.core.config import Settings, get_settings
 from app.schemas.auditor import AuditResponse, CreatorAudit
 from app.schemas.intel import CreatorPrediction, IntelPredictResponse
@@ -26,6 +31,7 @@ log = structlog.get_logger()
 
 
 FORECAST_TTL_S = 900
+RANK_TIMEOUT_S = 3.0
 
 
 class LocalIntelPort:
@@ -121,6 +127,18 @@ class AgentGateway:
         return IntelPredictResponse(
             predictions=good, dropped_creator_ids=[i for i in creator_ids if i not in kept]
         )
+
+    async def closest_categories(self, brief: str) -> list[CategoryMatch] | None:
+        """Kinds of creator by closeness to the brief; only an auditor with embeddings can say."""
+        rank = getattr(self.auditor, "closest_categories", None)
+        if rank is None:
+            return None
+        try:
+            found: list[CategoryMatch] | None = await asyncio.wait_for(rank(brief), RANK_TIMEOUT_S)
+            return found
+        except Exception as exc:  # The question still works, in its default order.
+            log.warning("category_ranking_failed", error=type(exc).__name__)
+            return None
 
     async def assess(
         self, brief: str, keywords: Sequence[str], creator_ids: Sequence[str]

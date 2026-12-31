@@ -359,3 +359,16 @@ async def test_real_and_demo_creators_are_not_mixed_up_when_reporting_ready(clie
     finally:
         with Session(sync_engine()) as s, s.begin():
             s.execute(update(Creator).values(is_simulated=True))
+
+
+async def test_plans_report_the_limits_they_were_solved_under(client):
+    _, r = await make_plan(client)
+    plan = r.json()
+    assert plan["limits"]["min_brand_fit"] == 0.7
+    child = plan
+    for patch in ({"min_brand_fit": 0.6}, {"max_creators": 7}):
+        r = await client.post(f"{API}/plans/{child['plan_id']}/revise", json={"patch": patch})
+        child = r.json()
+    # Changes add up across versions.
+    assert (child["limits"]["min_brand_fit"], child["limits"]["max_creators"]) == (0.6, 7)
+    assert all(a["audit_evidence"]["brand_fit"] >= 0.6 for a in child["allocations"])

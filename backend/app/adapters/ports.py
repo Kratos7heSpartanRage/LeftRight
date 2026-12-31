@@ -4,11 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, Protocol
+from typing import Any, NamedTuple, Protocol
 
 
 class AgentUnavailableError(Exception):
     """An agent could not produce evidence (missing artifact, crash or timeout)."""
+
+
+class CategoryMatch(NamedTuple):
+    category: str
+    score: float  # Mean brand fit of the category's ten best creators.
+    fitting: int  # Creators at or above the default brand-fit minimum.
 
 
 class InfluencerIntelPort(Protocol):

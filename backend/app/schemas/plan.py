@@ -136,6 +136,9 @@ class Exclusion(Contract):
     reason_codes: list[str]
     detail: str
     agent_disagreement: bool = False
+    supported_by: list[Literal["trend_scout", "influencer_intel"]] = Field(
+        default_factory=list, description="Agents in favour of a creator the Auditor held back."
+    )
     trend_evidence: TrendEvidence
     audit_evidence: AuditEvidence
 
@@ -156,6 +159,15 @@ class PlanDelta(Contract):
     post_count_changes: dict[str, tuple[int, int]]
 
 
+class PlanLimits(Contract):
+    """The limits this version was solved under, after every change so far."""
+
+    min_brand_fit: Unit
+    min_reliability: Unit
+    min_creators: int
+    max_creators: int
+
+
 class PlanResponse(Contract):
     plan_id: str
     campaign_id: str
@@ -167,6 +179,7 @@ class PlanResponse(Contract):
     changes: PlanPatch | None = Field(
         default=None, description="What this version changed, as understood from the request."
     )
+    limits: PlanLimits | None = Field(default=None, description="Absent on older stored plans.")
     solver_metadata: SolverMetadata
     provenance_flags: ProvenanceFlags
     summary: PlanSummary
