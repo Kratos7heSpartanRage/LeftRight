@@ -665,6 +665,11 @@ export interface components {
              * @default false
              */
             agent_disagreement: boolean;
+            /**
+             * Supported By
+             * @description Agents in favour of a creator the Auditor held back.
+             */
+            supported_by?: ("trend_scout" | "influencer_intel")[];
             trend_evidence: components["schemas"]["TrendEvidence"];
             audit_evidence: components["schemas"]["AuditEvidence"];
         };
@@ -804,6 +809,20 @@ export interface components {
             };
         };
         /**
+         * PlanLimits
+         * @description The limits this version was solved under, after every change so far.
+         */
+        PlanLimits: {
+            /** Min Brand Fit */
+            min_brand_fit: number;
+            /** Min Reliability */
+            min_reliability: number;
+            /** Min Creators */
+            min_creators: number;
+            /** Max Creators */
+            max_creators: number;
+        };
+        /**
          * PlanPatch
          * @description Partial change; omitted fields keep the parent's value.
          */
@@ -858,6 +877,8 @@ export interface components {
             objective_mode?: ("balanced" | "max_reach" | "max_engagement" | "trend_focused") | null;
             /** @description What this version changed, as understood from the request. */
             changes?: components["schemas"]["PlanPatch"] | null;
+            /** @description Absent on older stored plans. */
+            limits?: components["schemas"]["PlanLimits"] | null;
             solver_metadata: components["schemas"]["SolverMetadata"];
             provenance_flags: components["schemas"]["ProvenanceFlags"];
             summary: components["schemas"]["PlanSummary"];
