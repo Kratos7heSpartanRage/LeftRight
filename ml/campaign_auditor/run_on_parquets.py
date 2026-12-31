@@ -40,7 +40,8 @@ def main() -> None:
         "--brief",
         default=(
             "We are launching a premium invisible gel sunscreen with SPF 50 PA++++ for "
-            "college students in India. Focus on skincare, UV protection, and lightweight daily routines."
+            "college students in India. Focus on skincare, UV protection, "
+            "and lightweight daily routines."
         ),
     )
     parser.add_argument(
@@ -69,7 +70,10 @@ def main() -> None:
     fit_method = "tfidf_lexical_fallback"
     if emb_path.exists():
         emb_df = pd.read_parquet(emb_path)
-        emb_map = {str(r["creator_id"]): [float(x) for x in r["embedding"]] for r in emb_df.to_dict(orient="records")}
+        emb_map = {
+            str(r["creator_id"]): [float(x) for x in r["embedding"]]
+            for r in emb_df.to_dict(orient="records")
+        }
         for item in items:
             if item.creator_id in emb_map:
                 item.embedding = emb_map[item.creator_id]
@@ -89,7 +93,9 @@ def main() -> None:
 
     sev_counts = Counter(a.anomaly_severity for a in response.assessments)
     safety_fails = sum(1 for a in response.assessments if not a.safety_pass)
-    print(f"Audited {len(response.assessments)} pseudonymized creators ({fit_method}) -> {out_path}")
+    print(
+        f"Audited {len(response.assessments)} pseudonymized creators ({fit_method}) -> {out_path}"
+    )
     print(f"  Baseline fit creators (<{args.cutoff}): {len(train_items)}")
     print(f"  Anomaly severity distribution: {dict(sev_counts)}")
     print(f"  Brand-safety flags: {safety_fails}")

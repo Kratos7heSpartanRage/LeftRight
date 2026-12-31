@@ -31,7 +31,10 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="micro",
             display_alias="Campus Skincare Diary",
             primary_topic_slug="invisible_gel_sunscreen",
-            sample_text="Daily gel sunscreen review SPF 50 for oily skin college hostel routine UV protection",
+            sample_text=(
+                "Daily gel sunscreen review SPF 50 for oily skin "
+                "college hostel routine UV protection"
+            ),
             sample_posts_used=28,
             engagement_per_view=0.068,
             comment_to_like_ratio=0.024,
@@ -43,7 +46,10 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="micro",
             display_alias="Minimalist Glow Lab",
             primary_topic_slug="skincare_routine_india",
-            sample_text="Morning skincare routine humid Indian weather matte sunscreen gel no white cast SPF",
+            sample_text=(
+                "Morning skincare routine humid Indian weather matte "
+                "sunscreen gel no white cast SPF"
+            ),
             sample_posts_used=32,
             engagement_per_view=0.071,
             comment_to_like_ratio=0.026,
@@ -55,7 +61,10 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="mid_tier",
             display_alias="Budget Beauty Check",
             primary_topic_slug="college_skincare",
-            sample_text="Best sunscreen for Indian college students sweat resistant UV protection tested outdoors",
+            sample_text=(
+                "Best sunscreen for Indian college students sweat resistant "
+                "UV protection tested outdoors"
+            ),
             sample_posts_used=40,
             engagement_per_view=0.064,
             comment_to_like_ratio=0.022,
@@ -67,7 +76,9 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="nano",
             display_alias="Hostel Grooming Notes",
             primary_topic_slug="mens_grooming_spf",
-            sample_text="Men skincare basics gel sunscreen SPF 50 college campus quick morning routine",
+            sample_text=(
+                "Men skincare basics gel sunscreen SPF 50 college campus quick morning routine"
+            ),
             sample_posts_used=18,
             engagement_per_view=0.073,
             comment_to_like_ratio=0.025,
@@ -79,7 +90,10 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="mid_tier",
             display_alias="Dermatology Educator",
             primary_topic_slug="spf_pa_testing",
-            sample_text="Dermatology breakdown SPF 50 PA++++ UV filters gel sunscreen photostability skincare science",
+            sample_text=(
+                "Dermatology breakdown SPF 50 PA++++ UV filters gel sunscreen "
+                "photostability skincare science"
+            ),
             sample_posts_used=45,
             engagement_per_view=0.066,
             comment_to_like_ratio=0.027,
@@ -92,7 +106,10 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="macro",
             display_alias="Viral Beauty Macro (Flag)",
             primary_topic_slug="invisible_gel_sunscreen",
-            sample_text="Viral invisible gel sunscreen SPF skincare haul glow routine trending UV protection",
+            sample_text=(
+                "Viral invisible gel sunscreen SPF skincare haul glow routine "
+                "trending UV protection"
+            ),
             sample_posts_used=30,
             engagement_per_view=0.195,
             comment_to_like_ratio=0.0018,
@@ -105,7 +122,9 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="macro",
             display_alias="Campus Comedy Macro",
             primary_topic_slug="campus_lifestyle",
-            sample_text="College hostel comedy sketch Indian summer heat sunscreen relatable student life",
+            sample_text=(
+                "College hostel comedy sketch Indian summer heat sunscreen relatable student life"
+            ),
             sample_posts_used=50,
             engagement_per_view=0.051,
             comment_to_like_ratio=0.019,
@@ -118,7 +137,9 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="macro",
             display_alias="Luxury Fashion Vlogs",
             primary_topic_slug="airport_fashion",
-            sample_text="Designer handbag unboxing airport fashion vlog Milan trip luxury wardrobe haul",
+            sample_text=(
+                "Designer handbag unboxing airport fashion vlog Milan trip luxury wardrobe haul"
+            ),
             sample_posts_used=35,
             engagement_per_view=0.049,
             comment_to_like_ratio=0.018,
@@ -130,7 +151,10 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="micro",
             display_alias="Outdoor Fitness Runner",
             primary_topic_slug="sweatproof_sunscreen",
-            sample_text="Morning run UV protection sweatproof gel sunscreen skincare routine for Indian athletes",
+            sample_text=(
+                "Morning run UV protection sweatproof gel sunscreen skincare "
+                "routine for Indian athletes"
+            ),
             sample_posts_used=26,
             engagement_per_view=0.062,
             comment_to_like_ratio=0.023,
@@ -143,7 +167,10 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="macro",
             display_alias="PC Hardware Benchmarks",
             primary_topic_slug="gpu_benchmarks",
-            sample_text="RTX graphics card benchmark overclocking gaming laptop thermal test motherboard review",
+            sample_text=(
+                "RTX graphics card benchmark overclocking gaming laptop "
+                "thermal test motherboard review"
+            ),
             sample_posts_used=42,
             engagement_per_view=0.053,
             comment_to_like_ratio=0.021,
@@ -155,7 +182,9 @@ def get_simulated_12_creators() -> list[CreatorAuditInput]:
             tier="nano",
             display_alias="Dorm Room Skincare",
             primary_topic_slug="student_skincare_budget",
-            sample_text="Affordable college skincare routine lightweight sunscreen gel acne safe SPF",
+            sample_text=(
+                "Affordable college skincare routine lightweight sunscreen gel acne safe SPF"
+            ),
             sample_posts_used=16,
             engagement_per_view=0.069,
             comment_to_like_ratio=0.024,

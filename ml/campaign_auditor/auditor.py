@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import joblib
 
@@ -36,7 +36,7 @@ class CampaignAuditor:
         self.custom_safety_blocklist = custom_safety_blocklist
         self.version = version
 
-    def fit(self, baseline_creators: Sequence[CreatorAuditInput]) -> "CampaignAuditor":
+    def fit(self, baseline_creators: Sequence[CreatorAuditInput]) -> CampaignAuditor:
         """Fit anomaly baseline strictly on training/pre-cutoff creators (zero leakage)."""
         self.anomaly_scorer.fit(baseline_creators)
         return self
@@ -63,7 +63,9 @@ class CampaignAuditor:
 
         assessments: list[AuditAssessment] = []
         decisions = self.anomaly_scorer.decisions(creators)
-        for creator, (fit_score, fit_method), decision in zip(creators, fit_scores, decisions):
+        for creator, (fit_score, fit_method), decision in zip(
+            creators, fit_scores, decisions, strict=True
+        ):
             reliability, severity, indicators = self.anomaly_scorer.score(creator, decision)
             safety_pass, matched_terms = check_brand_safety(
                 creator.sample_text,
@@ -117,7 +119,7 @@ class CampaignAuditor:
         )
 
     @classmethod
-    def load(cls, artifact_path: str | Path) -> "CampaignAuditor":
+    def load(cls, artifact_path: str | Path) -> CampaignAuditor:
         """Load a previously saved ``CampaignAuditor`` baseline artifact."""
         payload = joblib.load(artifact_path)
         return cls(

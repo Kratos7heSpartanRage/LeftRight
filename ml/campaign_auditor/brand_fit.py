@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -124,7 +124,11 @@ class BrandFitScorer:
                 if creator_embeddings is not None and idx < len(creator_embeddings)
                 else None
             )
-            if brief_embedding is not None and c_emb is not None and len(brief_embedding) == len(c_emb):
+            if (
+                brief_embedding is not None
+                and c_emb is not None
+                and len(brief_embedding) == len(c_emb)
+            ):
                 score = cosine_from_vectors(brief_embedding, c_emb)
                 results.append((score, "minilm_cosine"))
             else:

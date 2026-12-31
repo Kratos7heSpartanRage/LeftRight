@@ -63,9 +63,7 @@ _METRIC_LABELS: dict[str, tuple[str, str]] = {
 @lru_cache(maxsize=8192)
 def _matched_terms(lowered: str, terms: tuple[str, ...]) -> tuple[str, ...]:
     """Cached because every brief re-checks the same creators against the same terms."""
-    return tuple(
-        t for t in terms if re.search(r"\b" + re.escape(t.lower()) + r"\b", lowered)
-    )
+    return tuple(t for t in terms if re.search(r"\b" + re.escape(t.lower()) + r"\b", lowered))
 
 
 def check_brand_safety(
@@ -131,9 +129,7 @@ def build_evidence_and_warnings(
                 f"the {tier} peer median ({_fmt_metric_value(ind.tier_median, fmt)}, "
                 f"z={ind.z_score:+.1f})"
             )
-        evidence.append(
-            "; ".join(parts) + "; manual review recommended prior to contracting."
-        )
+        evidence.append("; ".join(parts) + "; manual review recommended prior to contracting.")
     else:
         evidence.append(
             f"Observed engagement and dispersion metrics sit within normal {tier} peer bands."
@@ -145,7 +141,8 @@ def build_evidence_and_warnings(
             f"Deterministic safety screen flagged policy-sensitive phrase(s): {joined}."
         )
         warnings.append(
-            f"Excluded by brand-safety policy gate (matched: {joined}); manual compliance review required."
+            f"Excluded by brand-safety policy gate (matched: {joined}); "
+            "manual compliance review required."
         )
 
     if anomaly_severity == "high":
@@ -155,12 +152,14 @@ def build_evidence_and_warnings(
         )
     elif anomaly_severity == "medium":
         warnings.append(
-            "Moderate statistical metric deviation vs. peer tier — verify audience fit before contracting."
+            "Moderate statistical metric deviation vs. peer tier — "
+            "verify audience fit before contracting."
         )
 
     if 0 < sample_posts_used < 5:
         warnings.append(
-            f"Limited history ({sample_posts_used} post(s)); reliability estimate carries wider uncertainty."
+            f"Limited history ({sample_posts_used} post(s)); "
+            "reliability estimate carries wider uncertainty."
         )
 
     return evidence, warnings

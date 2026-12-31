@@ -26,8 +26,7 @@ def main() -> None:
 
     items = build_creator_features_from_parquets(args.creators, args.posts)
     texts = [
-        f"{(c.primary_topic_slug or '').replace('_', ' ')}: {c.sample_text}".strip()
-        for c in items
+        f"{(c.primary_topic_slug or '').replace('_', ' ')}: {c.sample_text}".strip() for c in items
     ]
     print(f"Encoding {len(items)} pseudonymized creators with {args.model}...")
     embeddings = compute_offline_embeddings(texts, model_name=args.model)

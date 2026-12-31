@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-
 from ml.campaign_auditor import CampaignAuditor, CreatorAuditInput
 from ml.campaign_auditor.brand_fit import BrandFitScorer, cosine_from_vectors
 from ml.campaign_auditor.fixtures import (

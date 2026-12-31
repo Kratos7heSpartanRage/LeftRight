@@ -7,9 +7,9 @@ from ``data/processed/`` once delivered.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import pandas as pd
@@ -117,7 +117,7 @@ class AnomalyScorer:
         ]
         return np.asarray(rows, dtype=np.float64)
 
-    def fit(self, train_creators: Sequence[CreatorAuditInput]) -> "AnomalyScorer":
+    def fit(self, train_creators: Sequence[CreatorAuditInput]) -> AnomalyScorer:
         """Fit scaler, IsolationForest, and peer-tier reference medians on train split."""
         if len(train_creators) < 3:
             raise ValueError("Need at least 3 baseline creators to fit AnomalyScorer.")
@@ -152,9 +152,7 @@ class AnomalyScorer:
         for c in train_creators:
             by_tier.setdefault(c.tier, []).append(c)
         self._tier_stats = {
-            tier: self._compute_stats(group)
-            for tier, group in by_tier.items()
-            if len(group) >= 3
+            tier: self._compute_stats(group) for tier, group in by_tier.items() if len(group) >= 3
         }
         self.fitted_on_count = len(train_creators)
         return self
@@ -248,7 +246,8 @@ def verify_pseudonymized_columns(df: pd.DataFrame, table_name: str) -> None:
     leaked = sorted(lowered[k] for k in FORBIDDEN_IDENTITY_COLUMNS if k in lowered)
     if leaked:
         raise ValueError(
-            f"Privacy check failed on {table_name}: forbidden raw identity column(s) found: {leaked}"
+            f"Privacy check failed on {table_name}: "
+            f"forbidden raw identity column(s) found: {leaked}"
         )
 
 
@@ -372,7 +371,7 @@ def build_creator_features_from_parquets(
                 ),
                 sample_text=" ".join(text_parts)[:6000],
                 embedding=emb_list,
-                sample_posts_used=int(len(grp)),
+                sample_posts_used=len(grp),
                 engagement_per_view=float(np.clip(epv_val, 0.0, 5.0)),
                 comment_to_like_ratio=float(np.clip(ctl_val, 0.0, 5.0)),
                 view_spike_cv=float(np.clip(view_cv, 0.0, 20.0)),

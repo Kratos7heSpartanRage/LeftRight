@@ -16,8 +16,9 @@ import json
 import math
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 # Matches: ₹9,97,850 | Rs. 10 lakh | ₹6L | 1.69M | 83.3K | 99.78% | 13
 _NUMBER_TOKEN_RE = re.compile(
@@ -56,7 +57,7 @@ class NarrativeResult:
 
 def format_inr(amount: float | int) -> str:
     """Format a rupee value using standard Indian grouping (e.g., ₹9,97,850)."""
-    rounded = int(round(float(amount)))
+    rounded = round(float(amount))
     neg = rounded < 0
     s = str(abs(rounded))
     if len(s) > 3:
@@ -79,7 +80,7 @@ def format_compact(value: float | int) -> str:
         return f"{val / 1_000_000:.2f}M"
     if abs_val >= 1_000:
         return f"{val / 1_000:.1f}K"
-    return f"{int(round(val))}"
+    return f"{round(val)}"
 
 
 def collect_allowed_numbers(payload: Any) -> set[float]:
@@ -112,12 +113,8 @@ def _matches_any_allowed(value: float, allowed: set[float], *, scaled: bool) -> 
         abs_ref = abs(ref)
         if abs_target == abs_ref:
             return True
-        if scaled:
-            # Allow compact display rounding (e.g., 1,689,560 -> 1.69M = ~0.03% diff).
-            tol = max(abs_ref * 0.006, 0.05)
-        else:
-            # Allow tight 2-decimal rounding only (e.g., 590.6 -> 590.60, 99.78 -> 99.8).
-            tol = 0.06 if abs_ref >= 10 else 0.015
+        # Allow tight 2-decimal rounding only unless scaled to compact K/M/L display units.
+        tol = max(abs_ref * 0.006, 0.05) if scaled else (0.06 if abs_ref >= 10 else 0.015)
         if abs(abs_target - abs_ref) <= tol:
             return True
         # Handle percentages stored as fractions (0.9978) vs display (99.78%).
@@ -141,7 +138,11 @@ def verify_numeric_grounding(text: str, solver_payload: dict[str, Any]) -> tuple
             continue
         # Skip single-token embedded digits inside IDs like "cr_in_005" or "2026-12-29".
         after = text[match.end() : match.end() + 1]
-        if prefix.endswith("_") or after == "_" or (prefix.endswith("-") and match.group("suffix") is None):
+        if (
+            prefix.endswith("_")
+            or after == "_"
+            or (prefix.endswith("-") and match.group("suffix") is None)
+        ):
             continue
 
         num_str = match.group("num").replace(",", "")
@@ -177,7 +178,8 @@ def render_template_summary(solver_payload: dict[str, Any]) -> str:
     parts = [
         f"Allocated {format_inr(spend)} ({util:.2f}% of budget) across {creators} vetted "
         f"creators and {posts} posts, projecting {format_compact(v_low)}–{format_compact(v_high)} "
-        f"views ({format_compact(v_med)} median) and {format_compact(e_low)}–{format_compact(e_high)} "
+        f"views ({format_compact(v_med)} median) and "
+        f"{format_compact(e_low)}–{format_compact(e_high)} "
         f"engagements ({format_compact(e_med)} median)."
     ]
 
@@ -185,7 +187,8 @@ def render_template_summary(solver_payload: dict[str, Any]) -> str:
     guardrail_count = sum(1 for ex in exclusions if ex.get("exclusion_type") == "guardrail")
     if guardrail_count:
         parts.append(
-            f"{guardrail_count} creator(s) were filtered by reliability, brand-fit, or safety guardrails."
+            f"{guardrail_count} creator(s) were filtered by reliability, "
+            "brand-fit, or safety guardrails."
         )
     return " ".join(parts)
 
@@ -208,11 +211,14 @@ class GroundedNarrator:
         serialized = json.dumps(solver_payload, ensure_ascii=False, indent=2)
         return (
             "You are the read-only narrator for LeftRight.\n"
-            "Write ONE concise executive summary (2-3 sentences) explaining the campaign plan below.\n"
+            "Write ONE concise executive summary (2-3 sentences) explaining the "
+            "campaign plan below.\n"
             "STRICT RULES:\n"
-            "1. Use ONLY numbers that appear verbatim in the JSON (or exact K/M/L rounded equivalents).\n"
+            "1. Use ONLY numbers that appear verbatim in the JSON "
+            "(or exact K/M/L rounded equivalents).\n"
             "2. Do NOT invent new prices, views, percentages, creator counts, or predictions.\n"
-            "3. Never accuse flagged creators of fraud or bots; frame flags strictly for manual review.\n\n"
+            "3. Never accuse flagged creators of fraud or bots; "
+            "frame flags strictly for manual review.\n\n"
             f"<solver_evidence_json>\n{serialized}\n</solver_evidence_json>"
         )
 

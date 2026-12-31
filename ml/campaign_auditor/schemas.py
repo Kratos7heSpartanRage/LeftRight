@@ -6,7 +6,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-
 AnomalySeverity = Literal["low", "medium", "high"]
 
 
@@ -31,7 +30,9 @@ class CreatorAuditInput(BaseModel):
     primary_topic_slug: str | None = None
     sample_text: str = Field(
         default="",
-        description="Concatenated recent post titles/descriptions/bio for brand-fit & safety checks",
+        description=(
+            "Concatenated recent post titles/descriptions/bio for brand-fit & safety checks"
+        ),
     )
     embedding: list[float] | None = Field(
         default=None,
