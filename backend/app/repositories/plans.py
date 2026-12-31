@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from app.core.errors import AppError
 from app.models.tables import (
@@ -77,8 +78,23 @@ async def get_campaign(session: AsyncSession, campaign_id: str) -> CampaignDetai
     )
 
 
+async def get_snapshot(session: AsyncSession, root_plan_id: str) -> dict[str, Any] | None:
+    """The stored evidence for every creator considered: several megabytes on a real pool."""
+    snapshot: dict[str, Any] | None = await session.scalar(
+        select(OptimizationRun.evidence_snapshot_json).where(
+            OptimizationRun.plan_id == root_plan_id
+        )
+    )
+    return snapshot
+
+
 async def get_run(session: AsyncSession, plan_id: str) -> OptimizationRun:
-    run = await session.get(OptimizationRun, plan_id)
+    """One plan without its evidence snapshot, which `get_snapshot` reads when needed."""
+    run = await session.scalar(
+        select(OptimizationRun)
+        .where(OptimizationRun.plan_id == plan_id)
+        .options(defer(OptimizationRun.evidence_snapshot_json, raiseload=True))
+    )
     if run is None:
         raise AppError(404, "PLAN_NOT_FOUND", "No plan with this id.")
     if run.response_json is None:

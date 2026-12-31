@@ -27,6 +27,7 @@ class RawGoalExtraction(BaseModel):
     conservative: bool = False
 
 
+# "App" is left out on purpose: a study app needs students, not gadget reviewers.
 CATEGORY_KEYWORDS: dict[ProductCategory, tuple[str, ...]] = {
     "beauty_skincare": (
         "sunscreen", "spf", "skincare", "skin care", "serum", "moisturizer", "moisturiser",
@@ -36,10 +37,6 @@ CATEGORY_KEYWORDS: dict[ProductCategory, tuple[str, ...]] = {
     "fitness_wellness": (
         "fitness", "protein", "gym", "workout", "yoga", "supplement", "wellness", "running",
     ),
-    "tech_gadgets": (
-        "smartphone", "phone", "laptop", "earbuds", "headphone", "gadget", "smartwatch", "app",
-        "software",
-    ),
     "food_beverage": (
         "snack", "coffee", "tea", "beverage", "drink", "food", "chocolate", "restaurant", "juice",
     ),
@@ -47,7 +44,25 @@ CATEGORY_KEYWORDS: dict[ProductCategory, tuple[str, ...]] = {
         "fashion", "apparel", "clothing", "sneaker", "shoes", "jewellery", "jewelry", "kurta",
         "t-shirt",
     ),
-    "campus_lifestyle": ("hostel", "campus fest", "stationery", "edtech", "backpack"),
+    "home_interior": (
+        "interior", "home decor", "furniture", "sofa", "mattress", "curtain", "modular kitchen",
+        "home renovation", "wallpaper", "home furnishing",
+    ),
+    "travel_tourism": (
+        "travel", "tour", "tourism", "hotel", "resort", "holiday", "flight", "homestay",
+    ),
+    "personal_finance": (
+        "mutual fund", "insurance", "loan", "credit card", "investment", "investing", "banking",
+        "stock broker", "savings account",
+    ),
+    "parenting_family": ("baby", "diaper", "toddler", "parenting", "toy", "maternity", "babies"),
+    "tech_gadgets": (
+        "smartphone", "phone", "laptop", "earbuds", "headphone", "gadget", "smartwatch",
+    ),
+    "campus_lifestyle": (
+        "hostel", "campus fest", "stationery", "edtech", "backpack", "study", "exam", "tuition",
+        "coaching",
+    ),
     "comedy_entertainment": ("movie", "web series", "comedy show", "ott", "concert"),
 }  # fmt: skip
 _CAMPAIGN_CUES = (

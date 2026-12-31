@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from scipy.optimize import Bounds, milp
+from scipy.optimize import Bounds
 
 from app.schemas.campaign import MAX_BUDGET_INR
 from app.schemas.plan import RecoveryPatch
@@ -20,6 +20,7 @@ from app.services.optimizer.solver import (
     build_model,
     guardrail_codes,
     is_eligible,
+    run_milp,
     solve,
 )
 from app.services.optimizer.types import Candidate, InfeasibleError, SolverConfig
@@ -43,7 +44,7 @@ def elastic_slacks(candidates: Sequence[Candidate], cfg: SolverConfig) -> dict[s
     cost[slack["cap"] :] = 5 / budget_units
     integrality = np.zeros(total)
     integrality[:base] = 1
-    res = milp(
+    res = run_milp(
         c=cost,
         integrality=integrality,
         bounds=Bounds(

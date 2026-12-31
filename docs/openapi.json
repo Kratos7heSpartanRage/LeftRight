@@ -250,6 +250,10 @@
                     "tech_gadgets",
                     "food_beverage",
                     "fashion_apparel",
+                    "home_interior",
+                    "travel_tourism",
+                    "personal_finance",
+                    "parenting_family",
                     "other"
                   ],
                   "type": "string"
@@ -2098,6 +2102,10 @@
                   "tech_gadgets",
                   "food_beverage",
                   "fashion_apparel",
+                  "home_interior",
+                  "travel_tourism",
+                  "personal_finance",
+                  "parenting_family",
                   "other"
                 ]
               },
@@ -2224,6 +2232,10 @@
                   "tech_gadgets",
                   "food_beverage",
                   "fashion_apparel",
+                  "home_interior",
+                  "travel_tourism",
+                  "personal_finance",
+                  "parenting_family",
                   "other"
                 ]
               },

@@ -1,6 +1,6 @@
 """Official YouTube Data API v3 collector for public Indian creators.
 
-Collects 200-300 public Indian creators across 6 consumer-brand verticals using
+Collects 200-300 public Indian creators across 12 consumer-brand verticals using
 channels.list -> playlistItems.list (UU... uploads) -> batched videos.list (50/call).
 Pseudonymizes all channel/video IDs with salted HMAC-SHA256, applies the 21-day
 right-censoring maturity filter, and stamps 30-day TTL metadata (Sec III.E.4).
@@ -31,7 +31,7 @@ from pipelines.etl.pseudonymize import (
 
 YOUTUBE_API_BASE = "https://www.googleapis.com/youtube/v3"
 
-# Curated Indian search queries across the 6 project verticals (used only if --discover is enabled
+# Curated Indian search queries across the 12 project verticals (used only if --discover is enabled
 # or seed file has fewer than --target-creators channels).
 VERTICAL_DISCOVERY_QUERIES: dict[str, list[str]] = {
     "beauty_skincare": [
@@ -58,6 +58,48 @@ VERTICAL_DISCOVERY_QUERIES: dict[str, list[str]] = {
     "tech_gadgets": [
         "indian tech review smartphone unboxing",
         "budget gadgets india hindi tech",
+    ],
+    "home_interior": [
+        "home interior design ideas india",
+        "low budget home makeover india",
+        "home decor haul hindi",
+        "modular kitchen design india price",
+        "small house tour middle class india",
+    ],
+    "food_beverage": [
+        "easy recipe hindi",
+        "indian street food vlog",
+        "snacks review india hindi",
+        "coffee tea review india",
+        "restaurant review india",
+    ],
+    "fashion_apparel": [
+        "kurti haul india",
+        "outfit ideas indian women",
+        "sneakers review india",
+        "mens fashion haul india budget",
+        "saree styling hindi",
+    ],
+    "travel_tourism": [
+        "india travel vlog budget trip",
+        "family trip vlog hindi",
+        "hotel review india",
+        "solo travel india itinerary",
+        "hill station trip hindi",
+    ],
+    "personal_finance": [
+        "mutual fund for beginners hindi",
+        "personal finance india salary",
+        "credit card review india",
+        "term insurance explained hindi",
+        "how to save money middle class india",
+    ],
+    "parenting_family": [
+        "indian mom vlog baby care",
+        "parenting tips hindi",
+        "baby products review india",
+        "kids activities at home india",
+        "pregnancy tips hindi",
     ],
 }
 
@@ -116,12 +158,19 @@ class YouTubeCollector:
     """Quota-aware YouTube Data API v3 client."""
 
     def __init__(
-        self, api_key: str, timeout: float = 20.0, max_quota_units: int | None = None
+        self,
+        api_key: str,
+        timeout: float = 20.0,
+        max_quota_units: int | None = None,
+        verticals: list[str] | None = None,
     ) -> None:
         self.api_key = api_key
         self.quota_units_used = 0
         self.max_quota_units = max_quota_units
         self._quota_lock = threading.Lock()
+        self.queries = {
+            v: q for v, q in VERTICAL_DISCOVERY_QUERIES.items() if not verticals or v in verticals
+        }
         self.client = httpx.Client(base_url=YOUTUBE_API_BASE, timeout=timeout)
 
     def close(self) -> None:
@@ -143,7 +192,7 @@ class YouTubeCollector:
     def discover_channels(self, per_query: int = 20) -> list[tuple[str, str]]:
         """Discover public Indian channels via search.list (100 units/query)."""
         discovered: dict[str, str] = {}
-        for vertical, queries in VERTICAL_DISCOVERY_QUERIES.items():
+        for vertical, queries in self.queries.items():
             for query in queries:
                 data = self._get(
                     "/search",
@@ -177,7 +226,7 @@ class YouTubeCollector:
             "publishedBefore": (now - timedelta(days=min_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
         by_vertical: dict[str, list[str]] = {}
-        for vertical, queries in VERTICAL_DISCOVERY_QUERIES.items():
+        for vertical, queries in self.queries.items():
             found = by_vertical.setdefault(vertical, [])
             for query in [*queries, *EXTRA_VIDEO_QUERIES.get(vertical, [])]:
                 data = self._get(
@@ -316,12 +365,28 @@ def collect_and_pseudonymize(
     out_dir: Path,
     recent_uploads: bool = False,
     max_quota_units: int | None = None,
+    verticals: list[str] | None = None,
+    append: bool = False,
 ) -> tuple[Path, Path, int]:
-    """Run collection, pseudonymization, maturity filtering, and Parquet export."""
+    """Run collection, pseudonymization, maturity filtering, and Parquet export.
+
+    With ``append``, creators already in ``out_dir`` keep their rows, ids and expiry dates, and
+    ``target_creators`` counts only new ones.
+    """
+    creators_path = out_dir / "youtube_in_creators.parquet"
+    posts_path = out_dir / "youtube_in_posts.parquet"
+    old_creators = pd.read_parquet(creators_path) if append else pd.DataFrame()
+    old_posts = pd.read_parquet(posts_path) if append else pd.DataFrame()
+    known = set(old_creators["external_id_hash"]) if append else set()
+    first_index = 1 + (
+        int(old_creators["creator_id"].str.extract(r"(\d+)$")[0].astype(int).max()) if append else 0
+    )
     fetched_at, expires_at = compute_ttl_timestamps(ttl_days=30)
     maturity_cutoff = fetched_at - timedelta(days=min_age_days)
 
-    collector = YouTubeCollector(api_key=api_key, max_quota_units=max_quota_units)
+    collector = YouTubeCollector(
+        api_key=api_key, max_quota_units=max_quota_units, verticals=verticals
+    )
     try:
         pairs_dict = dict(seed_pairs)
         if discover and len(pairs_dict) < target_creators:
@@ -331,7 +396,7 @@ def collect_and_pseudonymize(
                 else collector.discover_channels(per_query=25)
             )
             for cid, topic in found:
-                if cid not in pairs_dict:
+                if cid not in pairs_dict and hash_external_id(cid, salt) not in known:
                     pairs_dict[cid] = topic
                 if len(pairs_dict) >= target_creators:
                     break
@@ -371,7 +436,9 @@ def collect_and_pseudonymize(
         creator_rows: list[dict[str, Any]] = []
         post_rows: list[dict[str, Any]] = []
 
-        for idx, (ch, videos) in enumerate(zip(channels, all_videos, strict=True), start=1):
+        for idx, (ch, videos) in enumerate(
+            zip(channels, all_videos, strict=True), start=first_index
+        ):
             creator_id = make_pseudonym_id("cr_in", idx, width=3)
             ext_hash = hash_external_id(ch["raw_channel_id"], salt)
             topic_slug = ch["primary_topic_slug"]
@@ -429,10 +496,12 @@ def collect_and_pseudonymize(
         collector.close()
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    creators_path = out_dir / "youtube_in_creators.parquet"
-    posts_path = out_dir / "youtube_in_posts.parquet"
-    pd.DataFrame(creator_rows).to_parquet(creators_path, index=False)
-    pd.DataFrame(post_rows).to_parquet(posts_path, index=False)
+    creators, posts = pd.DataFrame(creator_rows), pd.DataFrame(post_rows)
+    if append:
+        creators = pd.concat([old_creators, creators], ignore_index=True)
+        posts = pd.concat([old_posts, posts], ignore_index=True).drop_duplicates("post_id")
+    creators.to_parquet(creators_path, index=False)
+    posts.to_parquet(posts_path, index=False)
     return creators_path, posts_path, quota_used
 
 
@@ -440,13 +509,22 @@ def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(description="Collect pseudonymized Indian YouTube corpus.")
     parser.add_argument("--seed-file", type=Path, default=None, help="Optional CSV with channel_id,primary_topic_slug")
-    parser.add_argument("--discover", action="store_true", help="Use search.list discovery across 6 Indian verticals")
+    parser.add_argument("--discover", action="store_true", help="Use search.list discovery across 12 Indian verticals")
     parser.add_argument(
         "--recent-uploads",
         action="store_true",
         help="With --discover: find channels through recent videos and skip stated non-Indian ones",
     )
     parser.add_argument("--max-quota", type=int, default=None, help="Stop before using more units")
+    parser.add_argument(
+        "--verticals",
+        nargs="+",
+        choices=sorted(VERTICAL_DISCOVERY_QUERIES),
+        help="With --discover: search only these verticals",
+    )
+    parser.add_argument(
+        "--append", action="store_true", help="Add to the corpus in --out-dir instead of replacing it"
+    )
     parser.add_argument("--target-creators", type=int, default=250)
     parser.add_argument("--max-posts-per-creator", type=int, default=120)
     parser.add_argument("--min-age-days", type=int, default=21)
@@ -473,6 +551,8 @@ def main() -> None:
         out_dir=args.out_dir,
         recent_uploads=args.recent_uploads,
         max_quota_units=args.max_quota,
+        verticals=args.verticals,
+        append=args.append,
     )
     print(f"Saved creators -> {creators_path}")
     print(f"Saved posts    -> {posts_path}")

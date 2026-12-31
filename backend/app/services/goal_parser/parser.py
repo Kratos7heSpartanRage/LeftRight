@@ -20,25 +20,14 @@ from app.schemas.campaign import (
     FollowUpQuestion,
     InferredDefault,
     Objective,
-    ProductCategory,
     TargetAudience,
 )
 from app.services.goal_parser.currency import extract_budget_inr
 from app.services.goal_parser.extraction import RawGoalExtraction, deterministic_extraction
 from app.services.goal_parser.llm import LLMUnavailableError, llm_extraction
 from app.services.optimizer.types import OBJECTIVE_WEIGHTS, default_min_creators
+from app.services.trend_scout.topics import CREATOR_KINDS
 
-# The kinds of creator in the pool, in the words used to look for them. Products outside these
-# (food, travel, home...) need the manager to say whose followers are closest to their customers.
-CREATOR_KINDS: dict[ProductCategory, str] = {
-    "campus_lifestyle": "campus life and student creators",
-    "tech_gadgets": "tech and gadget creators",
-    "fitness_wellness": "fitness and workout creators",
-    "beauty_skincare": "skincare and beauty creators",
-    "mens_grooming": "men's grooming and style creators",
-    "comedy_entertainment": "comedy and entertainment creators",
-}
-MIN_MATCHES = 8  # Fewer than this rarely leaves a plan once risk checks are applied.
 MAX_OPTIONS = 4
 _DURATION = re.compile(r"\b(\d{1,2}|a|one|two|three|next)\s*[- ]?(week|month)s?\b", re.IGNORECASE)
 _WORD_NUM = {"a": 1, "one": 1, "next": 1, "two": 2, "three": 3}
@@ -106,23 +95,27 @@ def build_spec(
         )
 
     category = answers.product_category or raw.product_category
-    keywords = raw.product_keywords
-    if answers.product_category in CREATOR_KINDS:
-        keywords = [CREATOR_KINDS[answers.product_category]]
-    elif category in (None, "other") or (
-        sum(m.fitting for m in matches) < MIN_MATCHES if matches else category not in CREATOR_KINDS
-    ):
-        ask = "Whose followers are closest to your customers?"
-        if category not in (None, "other"):
-            ask = f"Few of our creators cover this product. {ask}"
-        ranked = [m.category for m in matches or () if m.category in CREATOR_KINDS]
-        questions.append(
+    if category not in CREATOR_KINDS and matches:
+        # Which followers suit the product is our job to work out, so choose, say so, move on.
+        closest = next(m.category for m in matches if m.category in CREATOR_KINDS)
+        category = default(
+            "product_category",
+            closest,
+            "Your brief doesn't name a product type I know, so I looked for "
+            f"{CREATOR_KINDS[closest]}, the closest kind we have.",
+        )
+    elif category not in CREATOR_KINDS:
+        questions.append(  # Nothing to choose with: the Auditor's embeddings are unavailable.
             FollowUpQuestion(
                 field="product_category",
-                question=ask,
-                options=[*(ranked or CREATOR_KINDS)][:MAX_OPTIONS],
+                question="Whose followers are closest to your customers?",
+                options=[*CREATOR_KINDS][:MAX_OPTIONS],
             )
         )
+
+    keywords = raw.product_keywords
+    if category in CREATOR_KINDS:  # Tells the Auditor which kind of creator to prefer.
+        keywords = [*keywords, CREATOR_KINDS[category]]
 
     mode = raw.objective or default(
         "objective.mode", "balanced", "No goal stated; weighing reach and engagement equally."

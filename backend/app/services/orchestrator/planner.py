@@ -6,6 +6,8 @@ import asyncio
 import time
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any, cast
 
@@ -51,7 +53,7 @@ from app.services.optimizer.evidence import (
     summarize,
 )
 from app.services.optimizer.relaxation import elastic_slacks, pruned_counts, recovery_patches
-from app.services.optimizer.solver import guardrail_codes, is_eligible, solve
+from app.services.optimizer.solver import SOLVER_THREADS, guardrail_codes, is_eligible, solve
 from app.services.optimizer.types import (
     OBJECTIVE_WEIGHTS,
     Candidate,
@@ -75,6 +77,26 @@ DISCLAIMER = (
 Emit = Callable[[str, dict[str, Any]], None]
 CURVE_MULTIPLES = (0.2, 0.35, 0.5, 0.65, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0)
 _CURVES: OrderedDict[str, BudgetCurveResponse] = OrderedDict()  # Plans never change once saved.
+
+
+@dataclass(frozen=True)
+class Evidence:
+    candidates: list[Candidate]
+    provenance: dict[str, Any]
+
+
+# Reading back every creator takes far longer than answering a question about them, and people
+# ask several questions about one plan. Evidence never changes once its plan is saved.
+_EVIDENCE: OrderedDict[str, Evidence] = OrderedDict()
+_EVIDENCE_KEPT = 8
+
+
+def _remember(root_plan_id: str, evidence: Evidence) -> Evidence:
+    _EVIDENCE[root_plan_id] = evidence
+    _EVIDENCE.move_to_end(root_plan_id)
+    while len(_EVIDENCE) > _EVIDENCE_KEPT:
+        _EVIDENCE.popitem(last=False)
+    return evidence
 
 
 def _silent(stage: str, facts: dict[str, Any]) -> None:
@@ -108,7 +130,8 @@ def budget_curve(candidates: Sequence[Candidate], cfg: SolverConfig) -> list[Bud
             expected_engagement=s.expected_engagement,
         )
 
-    return [point(b) for b in sorted(budgets | {cfg.budget_inr})]
+    with ThreadPoolExecutor(SOLVER_THREADS) as threads:
+        return list(threads.map(point, sorted(budgets | {cfg.budget_inr})))
 
 
 def apply_patch(cfg: SolverConfig, patch: PlanPatch) -> SolverConfig:
@@ -537,9 +560,11 @@ class Planner:
             revision=None,
         )
         await self.session.commit()
+        _remember(plan.plan_id, Evidence(candidates, provenance))
         return plan
 
-    async def _load(self, plan_id: str) -> tuple[OptimizationRun, OptimizationRun, list[Candidate]]:
+    async def _load(self, plan_id: str) -> tuple[OptimizationRun, OptimizationRun, Evidence]:
+        """A plan, its root and the evidence they share. The database decides if it expired."""
         run = await plan_repo.get_run(self.session, plan_id)
         root = (
             run
@@ -547,9 +572,21 @@ class Planner:
             else await plan_repo.get_run(self.session, run.root_plan_id)
         )
         expired = root.evidence_expires_at and root.evidence_expires_at <= datetime.now(UTC)
-        if root.evidence_snapshot_json is None or expired:
+        evidence = None if expired else _EVIDENCE.get(root.plan_id)
+        snapshot = (
+            None
+            if expired or evidence
+            else await plan_repo.get_snapshot(self.session, root.plan_id)
+        )
+        if snapshot is not None:
+            candidates = await asyncio.to_thread(
+                _CANDIDATES.validate_python, snapshot["candidates"]
+            )
+            evidence = Evidence(candidates, snapshot["provenance"])
+        if evidence is None:
+            _EVIDENCE.pop(root.plan_id, None)
             raise AppError(410, "EVIDENCE_EXPIRED", "Evidence expired. Generate a new plan.")
-        return run, root, _CANDIDATES.validate_python(root.evidence_snapshot_json["candidates"])
+        return run, root, _remember(root.plan_id, evidence)
 
     async def get(self, plan_id: str) -> PlanResponse:
         run = await plan_repo.get_run(self.session, plan_id)
@@ -558,7 +595,8 @@ class Planner:
     async def revise(self, plan_id: str, req: RevisePlanRequest) -> PlanResponse:
         """Re-solve on the stored evidence snapshot; no agent is called again."""
         start = time.perf_counter()
-        run, root, candidates = await self._load(plan_id)
+        run, root, evidence = await self._load(plan_id)
+        candidates = evidence.candidates
         patch = req.patch
         if req.revision_prompt:
             ids = [c.creator_id for c in candidates]
@@ -572,7 +610,6 @@ class Planner:
             )
         cfg = apply_patch(SolverConfig.model_validate(run.config_json), patch)
         sol = await asyncio.to_thread(solve_or_explain, candidates, cfg)
-        assert root.evidence_snapshot_json is not None
         plan = compose_plan(
             candidates,
             cfg,
@@ -581,7 +618,7 @@ class Planner:
             version=run.version_num + 1,
             parent=run,
             regime=cast(PricingRegime, run.pricing_regime),
-            provenance=root.evidence_snapshot_json["provenance"],
+            provenance=evidence.provenance,
             changes=patch,
         )
         if req.include_narrative:
@@ -600,10 +637,10 @@ class Planner:
         return plan
 
     async def curve(self, plan_id: str) -> BudgetCurveResponse:
-        run, _, candidates = await self._load(plan_id)  # Also refuses expired evidence.
+        run, _, evidence = await self._load(plan_id)  # Also refuses expired evidence.
         if plan_id not in _CURVES:
             cfg = SolverConfig.model_validate(run.config_json)
-            points = await asyncio.to_thread(budget_curve, candidates, cfg)
+            points = await asyncio.to_thread(budget_curve, evidence.candidates, cfg)
             _CURVES[plan_id] = BudgetCurveResponse(
                 plan_id=plan_id, points=points, disclaimer=DISCLAIMER
             )
@@ -612,8 +649,8 @@ class Planner:
         return _CURVES[plan_id]
 
     async def explain(self, plan_id: str, creator_id: str) -> ExplainResponse:
-        run, _, candidates = await self._load(plan_id)
-        by_id = {c.creator_id: c for c in candidates}
+        run, _, evidence = await self._load(plan_id)
+        by_id = {c.creator_id: c for c in evidence.candidates}
         if creator_id not in by_id:
             raise AppError(404, "CREATOR_NOT_FOUND", "This creator was not part of the plan pool.")
         plan = PlanResponse.model_validate(run.response_json)
@@ -634,7 +671,8 @@ class Planner:
         )
 
     async def compare_baseline(self, plan_id: str) -> BaselineCompareResponse:
-        run, _, candidates = await self._load(plan_id)
+        run, _, evidence = await self._load(plan_id)
+        candidates = evidence.candidates
         plan = PlanResponse.model_validate(run.response_json)
         budget = plan.summary.budget_inr
         posts = top_followed(

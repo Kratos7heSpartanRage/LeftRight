@@ -14,6 +14,7 @@ from app.services.goal_parser.currency import extract_budget_inr
 from app.services.goal_parser.extraction import RawGoalExtraction
 from app.services.goal_parser.parser import parse_goal
 from app.services.goal_parser.revision import merge_patches, parse_revision
+from app.services.trend_scout.topics import CREATOR_KINDS
 
 BRIEF = (
     "We are launching a premium sunscreen for college students in India. We have ₹10 lakh and "
@@ -74,7 +75,7 @@ async def test_only_blocking_questions_are_asked_and_answers_win():
     assert answered.spec.constraints.min_creators == 3
 
 
-INTERIOR = "An interior business for low cost homes for middle class people with budget 5 lakh"
+PETS = "Care kits for street dogs and cats, budget 5 lakh"
 
 
 def ranked(*rows):
@@ -84,36 +85,41 @@ def ranked(*rows):
     return rank
 
 
-async def test_unfamiliar_products_are_offered_the_closest_creators_first():
-    rank = ranked(
-        ("campus_lifestyle", 0.74, 13), ("mens_grooming", 0.71, 6), ("tech_gadgets", 0.65, 1),
-        ("fitness_wellness", 0.58, 1), ("beauty_skincare", 0.53, 0),
-    )  # fmt: skip
-    [q] = (await parse_goal(OFFLINE, INTERIOR, rank=rank)).questions
-    assert q.options == ["campus_lifestyle", "mens_grooming", "tech_gadgets", "fitness_wellness"]
-    # Without a ranking the choices are still kinds of creator that exist.
-    [q] = (await parse_goal(OFFLINE, INTERIOR)).questions
-    assert set(q.options) <= parser.CREATOR_KINDS.keys()
-
-
-async def test_the_answer_reaches_the_scoring_keywords():
-    g = await parse_goal(OFFLINE, INTERIOR, Clarifications(product_category="tech_gadgets"))
-    assert g.questions == []
-    assert g.spec.product_keywords == [parser.CREATOR_KINDS["tech_gadgets"]]
-
-
 @pytest.mark.parametrize(
-    ("brief", "fitting", "asks"),
+    ("brief", "category"),
     [
-        ("Launching a coffee brand with budget 5 lakh", 0, True),  # No food creators in the pool.
-        ("New sneakers for young people, budget 8 lakh", 58, False),  # Fitness creators fit.
-        ("Mutual fund app for salaried people, budget 10 lakh", 1, True),  # "app", but no match.
-        ("Wireless earbuds for gamers, budget 10 lakh", 81, False),
+        ("interior for middle class, 10 lakh budget", "home_interior"),
+        ("Launching a coffee brand with budget 5 lakh", "food_beverage"),
+        ("Mutual fund app for salaried people, budget 10 lakh", "personal_finance"),
+        ("A tour company for families, budget 5 lakh", "travel_tourism"),
+        ("Diapers for newborn babies, budget 5 lakh", "parenting_family"),
+        ("Wireless earbuds for gamers, budget 10 lakh", "tech_gadgets"),
+        ("Study app for exam students, budget 10 lakh", "campus_lifestyle"),
     ],
 )
-async def test_products_we_cannot_serve_ask_instead_of_failing(brief, fitting, asks):
-    g = await parse_goal(OFFLINE, brief, rank=ranked(("tech_gadgets", 0.5, fitting)))
-    assert [q.field for q in g.questions] == ["product_category"] * asks
+async def test_everyday_products_are_recognised_without_a_question(brief, category):
+    g = await parse_goal(OFFLINE, brief, rank=ranked((category, 0.9, 40)))
+    assert g.questions == []
+    assert g.spec.product_category == category
+    assert "product_category" not in [d.field for d in g.defaults]
+
+
+async def test_unknown_products_use_the_closest_creators_and_say_so():
+    rank = ranked(("parenting_family", 0.7, 9), ("comedy_entertainment", 0.4, 0))
+    g = await parse_goal(OFFLINE, PETS, rank=rank)
+    assert g.questions == []
+    assert g.spec.product_category == "parenting_family"
+    assert g.spec.product_keywords == [CREATOR_KINDS["parenting_family"]]
+    [said] = [d.reason for d in g.defaults if d.field == "product_category"]
+    assert "parenting and family creators" in said
+
+
+async def test_without_a_ranking_the_manager_is_asked_and_the_answer_counts():
+    [q] = (await parse_goal(OFFLINE, PETS)).questions
+    assert set(q.options) <= CREATOR_KINDS.keys()
+    g = await parse_goal(OFFLINE, PETS, Clarifications(product_category="tech_gadgets"))
+    assert g.questions == []
+    assert g.spec.product_keywords == [CREATOR_KINDS["tech_gadgets"]]
 
 
 async def test_out_of_range_budget_asks_instead_of_guessing():

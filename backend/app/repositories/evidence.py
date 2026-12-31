@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
-from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -76,7 +75,9 @@ async def _ensure_model(session: AsyncSession, version: str, agent: str) -> None
 async def save_predictions(session: AsyncSession, rows: Sequence[CreatorPrediction]) -> None:
     for version in {r.model_version for r in rows}:
         await _ensure_model(session, version, "influencer_intel")
-    session.add_all(PredictionRecord(**r.model_dump(exclude={"top_feature_drivers"})) for r in rows)
+    if rows:
+        values = [r.model_dump(exclude={"top_feature_drivers"}) for r in rows]
+        await session.execute(insert(PredictionRecord), values)
 
 
 async def cached_predictions(session: AsyncSession, ids: Sequence[str]) -> list[CreatorPrediction]:
@@ -98,22 +99,23 @@ async def save_audits(
     session: AsyncSession, campaign_id: str, version: str, rows: Sequence[CreatorAudit]
 ) -> None:
     await _ensure_model(session, version, "campaign_auditor")
-    for r in rows:
-        extra = {"anomaly_indicators", "evidence", "confidence", "limitations"}
-        evidence: dict[str, Any] = r.model_dump(include=extra)
-        session.add(
-            AuditAssessmentRow(
-                campaign_id=campaign_id,
-                creator_id=r.creator_id,
-                model_version=version,
-                reliability_score=r.reliability_score,
-                brand_fit_score=r.brand_fit_score,
-                anomaly_severity=r.anomaly_severity,
-                safety_pass=r.safety_pass,
-                evidence_json=evidence,
-                warnings_json=r.warnings,
-            )
-        )
+    extra = {"anomaly_indicators", "evidence", "confidence", "limitations"}
+    values = [
+        {
+            "campaign_id": campaign_id,
+            "creator_id": r.creator_id,
+            "model_version": version,
+            "reliability_score": r.reliability_score,
+            "brand_fit_score": r.brand_fit_score,
+            "anomaly_severity": r.anomaly_severity,
+            "safety_pass": r.safety_pass,
+            "evidence_json": r.model_dump(include=extra),
+            "warnings_json": r.warnings,
+        }
+        for r in rows
+    ]
+    if values:
+        await session.execute(insert(AuditAssessmentRow), values)
 
 
 async def cached_audits(

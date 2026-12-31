@@ -18,6 +18,10 @@ ProductCategory = Literal[
     "tech_gadgets",
     "food_beverage",
     "fashion_apparel",
+    "home_interior",
+    "travel_tourism",
+    "personal_finance",
+    "parenting_family",
     "other",
 ]
 MIN_BUDGET_INR = 50_000
