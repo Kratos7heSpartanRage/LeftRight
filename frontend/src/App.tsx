@@ -1,12 +1,14 @@
 import { ArrowRight, Plus, Redo2, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { Blocks } from "./components/Blocks";
 import { BudgetCurve } from "./components/BudgetCurve";
-import { Creators } from "./components/Creators";
-import { Crowd } from "./components/Crowd";
+import { Creators, RangeBar } from "./components/Creators";
+import { Checks } from "./components/Checks";
+import { DecisionMap } from "./components/DecisionMap";
+import { Dock } from "./components/Dock";
 import { Example } from "./components/Example";
-import { NotPicked } from "./components/NotPicked";
+import { Field } from "./components/Field";
+import { NotPicked, WhyNot } from "./components/NotPicked";
 import { Versus } from "./components/Versus";
 import { calm, useTween } from "./hooks/useTween";
 import {
@@ -20,6 +22,7 @@ import {
   streamPlan,
   type Campaign,
   type Curve,
+  type Exclusion,
   type Goal,
   type Patch,
   type Plan,
@@ -41,6 +44,8 @@ const GOALS: Record<Goal, [string, string]> = {
   max_engagement: ["Engagement", "More likes and comments"],
   trend_focused: ["Trends", "Lean into rising topics"],
 };
+/** How many dots to draw until the real size of the pool is known. */
+const DOTS = 780;
 const GEO: Record<string, string> = { IN: "India", GLOBAL: "Anywhere" };
 
 type Stages = Partial<Record<StageEvent["stage"], StageEvent>>;
@@ -59,17 +64,6 @@ const merge = (a: Patch, b: Patch): Patch => ({
   force_exclude_creator_ids: [...(a.force_exclude_creator_ids ?? []), ...(b.force_exclude_creator_ids ?? [])],
 });
 
-/** Swap whole screens with a soft cross-fade where the browser supports it. */
-function transition(update: () => void) {
-  if (!document.startViewTransition || calm()) update();
-  else {
-    const t = document.startViewTransition(() => flushSync(update));
-    // The browser may skip the animation (say, on a resize); the update still happens.
-    t.ready.catch(() => {});
-    t.finished.catch(() => {});
-  }
-}
-
 const planIdFromUrl = () => location.hash.match(/^#\/plan\/([\w-]+)$/)?.[1];
 
 export default function App() {
@@ -80,7 +74,15 @@ export default function App() {
   const [versions, setVersions] = useState<Plan[]>([]);
   const [index, setIndex] = useState(0);
   const [problem, setProblem] = useState<{ p: Problem; retry?: (patch: Patch) => void } | null>(null);
+  const [pool, setPool] = useState<{ n: number; simulated: boolean } | null>(null);
+  const [arriving, setArriving] = useState(false);
   const run = useRef(0);
+
+  useEffect(() => {
+    getReady()
+      .then((r) => setPool({ n: +r.creators, simulated: r.intel_adapter === "mock" }))
+      .catch(() => {});
+  }, []);
 
   const open = useCallback(async (id: string) => {
     const mine = ++run.current;
@@ -91,13 +93,12 @@ export default function App() {
       const plan = await getPlan(id);
       const c = await getCampaign(plan.campaign_id);
       if (mine !== run.current) return;
-      transition(() => {
-        setCampaign(c);
-        setBrief(c.raw_brief);
-        setVersions([plan]);
-        setIndex(0);
-        setView("plan");
-      });
+      setCampaign(c);
+      setBrief(c.raw_brief);
+      setVersions([plan]);
+      setArriving(false);
+      setIndex(0);
+      setView("plan");
     } catch (e) {
       if (mine !== run.current) return;
       setProblem({ p: asProblem(e) });
@@ -109,11 +110,9 @@ export default function App() {
   const home = useCallback(() => {
     run.current++;
     if (location.hash) history.pushState(null, "", location.pathname);
-    transition(() => {
-      setView("home");
-      setCampaign(null);
-      setProblem(null);
-    });
+    setView("home");
+    setCampaign(null);
+    setProblem(null);
     scrollTo(0, 0);
   }, []);
 
@@ -132,7 +131,7 @@ export default function App() {
     const mine = ++run.current;
     setProblem(null);
     setStages({});
-    transition(() => setView("working"));
+    setView("working");
     try {
       const id = await streamPlan(c.campaign_id, override, (e) => {
         if (mine === run.current) setStages((s) => ({ ...s, [e.stage]: e }));
@@ -140,21 +139,20 @@ export default function App() {
       const [plan] = await Promise.all([
         getPlan(id),
         // Let the chosen dots finish growing; the plan is loading meanwhile.
-        new Promise((r) => setTimeout(r, calm() ? 0 : 650)),
+        new Promise((r) => setTimeout(r, calm() ? 0 : 1100)),
       ]);
       if (mine !== run.current) return;
       remember(plan, c.raw_brief);
       history.pushState(null, "", `#/plan/${plan.plan_id}`);
       scrollTo(0, 0);
-      transition(() => {
-        setVersions([plan]);
-        setIndex(0);
-        setView("plan");
-      });
+      setVersions([plan]);
+      setArriving(true);
+      setIndex(0);
+      setView("plan");
     } catch (e) {
       if (mine !== run.current) return;
       setProblem({ p: asProblem(e), retry: (patch) => void generate(c, merge(override ?? {}, patch)) });
-      transition(() => setView("home"));
+      setView("home");
     }
   };
 
@@ -188,31 +186,80 @@ export default function App() {
         campaign={campaign}
         versions={versions}
         index={index}
+        arriving={arriving}
+        pool={pool?.n}
         onVersion={goTo}
         onNew={addVersion}
         onHome={() => (setBrief(""), home())}
       />
     );
-  if (view === "working") return <Working brief={brief} stages={stages} onCancel={home} />;
+  const working = view === "working";
   return (
-    <Home
-      brief={brief}
-      setBrief={(b) => (setBrief(b), setCampaign(null), setProblem(null))}
-      campaign={campaign}
-      problem={problem}
-      onSubmit={submit}
-      onOpen={(id) => (history.pushState(null, "", `#/plan/${id}`), void open(id))}
-    />
+    <>
+      <div className="field stage">
+        {/* One canvas for both screens, so the ₹ itself becomes the creators being checked. */}
+        <Field
+          mode={working ? "working" : "home"}
+          total={pool?.n || DOTS}
+          eligible={stages.guardrails?.eligible}
+          chosen={stages.optimizer?.creators}
+        />
+        {working ? (
+          <Working brief={brief} stages={stages} onCancel={home} />
+        ) : (
+          <Home
+            brief={brief}
+            setBrief={(b) => (setBrief(b), setCampaign(null), setProblem(null))}
+            campaign={campaign}
+            problem={problem}
+            pool={pool}
+            onSubmit={submit}
+            onOpen={(id) => (history.pushState(null, "", `#/plan/${id}`), void open(id))}
+          />
+        )}
+      </div>
+      {!working && (
+        <>
+          <Example />
+          <Checks />
+          <footer className="band about closing">
+            <div>
+              <h2>What this can't tell you</h2>
+              <ul>
+                <li>What a creator will actually charge. Prices here are simulated.</li>
+                <li>How many people will buy. It forecasts views and engagement, not sales.</li>
+                <li>An exact number. View counts swing a lot, so you always see the range.</li>
+              </ul>
+            </div>
+            <button
+              className="main"
+              onClick={() => {
+                scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
+                document.getElementById("brief")?.focus({ preventScroll: true });
+              }}
+            >
+              Describe your launch
+              <ArrowRight size={20} aria-hidden="true" />
+            </button>
+          </footer>
+        </>
+      )}
+    </>
   );
 }
 
-function Trouble({ p, retry }: { p: Problem; retry?: (patch: Patch) => void }) {
+function Trouble({ p, retry, onClose }: { p: Problem; retry?: (patch: Patch) => void; onClose?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), [p]);
   const options = retry ? (p.recovery_patches ?? []) : [];
   return (
     <div className="trouble" role="alert" tabIndex={-1} ref={box}>
       <p>{p.detail}</p>
+      {onClose && (
+        <button className="x" aria-label="Dismiss" onClick={onClose}>
+          <X size={18} aria-hidden="true" />
+        </button>
+      )}
       {options.length > 0 && (
         <>
           <p className="muted">Each of these has been checked and would work:</p>
@@ -234,23 +281,17 @@ interface HomeProps {
   setBrief: (b: string) => void;
   campaign: Campaign | null;
   problem: { p: Problem; retry?: (patch: Patch) => void } | null;
+  pool: { n: number; simulated: boolean } | null;
   onSubmit: (brief: string, answers?: { budget_inr?: number; product_category?: string }) => Promise<void>;
   onOpen: (id: string) => void;
 }
 
-function Home({ brief, setBrief, campaign, problem, onSubmit, onOpen }: HomeProps) {
+function Home({ brief, setBrief, campaign, problem, pool, onSubmit, onOpen }: HomeProps) {
   const [recents, setRecents] = useState(readRecents);
-  const [pool, setPool] = useState<{ n: number; simulated: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [answers, setAnswers] = useState<{ budget_inr?: number; product_category?: string }>({});
   const input = useRef<HTMLTextAreaElement>(null);
   const questions = campaign?.status === "needs_clarification" ? campaign.follow_up_questions : [];
-
-  useEffect(() => {
-    getReady()
-      .then((r) => setPool({ n: +r.creators, simulated: r.intel_adapter === "mock" }))
-      .catch(() => {});
-  }, []);
 
   const go = async (next = answers) => {
     if (!brief.trim()) return input.current?.focus();
@@ -352,15 +393,13 @@ function Home({ brief, setBrief, campaign, problem, onSubmit, onOpen }: HomeProp
             </ul>
           </section>
         )}
-        {pool && (
-          <p className="foot">
-            {pool.simulated
-              ? `Demo mode: planning with ${pool.n} invented creators. Prices are simulated too.`
-              : `Planning with ${plural(pool.n, "active YouTube creator")}, shown without their names. Prices are simulated.`}
-          </p>
-        )}
       </div>
-      <Example />
+      {pool && (
+        <p className="foot">
+          <b>Every dot is one of {plural(pool.n, "creator")}.</b> Only a few should get your money.
+          {pool.simulated && " Demo mode: these creators are invented."}
+        </p>
+      )}
     </main>
   );
 }
@@ -397,8 +436,8 @@ function OtherBudget({ onPick }: { onPick: (n: number) => void }) {
 function Working({ brief, stages, onCancel }: { brief: string; stages: Stages; onCancel: () => void }) {
   const { pool, influencer_intel: intel, trend_scout: trend, campaign_auditor: audit, guardrails, optimizer } = stages;
   const rising = trend?.rising?.[0];
-  const steps: [string, string | null][] = [
-    ["Forecasting views", intel ? `${plural(intel.creators ?? 0, "creator")} forecast${intel.degraded ? " from saved results" : ""}` : null],
+  const steps: [string, string | null, number?][] = [
+    ["Forecasting views", intel ? `${plural(intel.creators ?? 0, "creator")} forecast${intel.degraded ? " from saved results" : ""}` : null, intel?.ms],
     [
       "Reading topic trends",
       trend
@@ -406,25 +445,22 @@ function Working({ brief, stages, onCancel }: { brief: string; stages: Stages; o
           ? `${plural(trend.topics!, "topic")} read, ${words(rising.topic_slug)} rising fastest`
           : `${plural(trend.topics!, "topic")} read, none rising sharply`
         : null,
+      trend?.ms,
     ],
-    ["Checking fit and reliability", audit ? (guardrails ? `${guardrails.eligible} are right for this launch` : "Checked everyone") : null],
-    ["Fitting the budget", optimizer ? `${plural(optimizer.creators!, "creator")}, ${plural(optimizer.posts!, "post")}` : null],
+    ["Checking fit and reliability", audit ? (guardrails ? `${guardrails.eligible} are right for this launch` : "Checked everyone") : null, audit?.ms],
+    ["Fitting the budget", optimizer ? `${plural(optimizer.creators!, "creator")}, ${plural(optimizer.posts!, "post")}` : null, optimizer?.ms],
   ];
   return (
-    <main className="field working" aria-busy="true">
-      <div className="crowd-wrap">
-        {pool?.creators ? (
-          <Crowd total={pool.creators} eligible={guardrails?.eligible} chosen={optimizer?.creators} />
-        ) : null}
-      </div>
+    <main className="working" aria-busy="true">
       <div className="column">
         <h1>{pool?.creators ? `Choosing from ${plural(pool.creators, "creator")}` : "Opening your plan"}</h1>
         {brief && <p className="lead">{brief}</p>}
         {pool && (
           <ol className="steps" aria-live="polite">
-            {steps.map(([label, done]) => (
+            {steps.map(([label, done, ms]) => (
               <li key={label} data-done={done !== null}>
                 {done ?? label}
+                {done && ms !== undefined && <small>{(ms / 1000).toFixed(1)} s</small>}
               </li>
             ))}
           </ol>
@@ -441,12 +477,15 @@ interface PlanProps {
   campaign: Campaign;
   versions: Plan[];
   index: number;
+  /** True when this plan was just made, so its story is worth playing. */
+  arriving: boolean;
+  pool?: number;
   onVersion: (i: number) => void;
   onNew: (p: Plan) => void;
   onHome: () => void;
 }
 
-function PlanView({ campaign, versions, index, onVersion, onNew, onHome }: PlanProps) {
+function PlanView({ campaign, versions, index, arriving, pool, onVersion, onNew, onHome }: PlanProps) {
   const plan = versions[index];
   const s = plan.summary;
   const [preview, setPreview] = useState<{ budget: number; views: number } | null>(null);
@@ -456,7 +495,7 @@ function PlanView({ campaign, versions, index, onVersion, onNew, onHome }: PlanP
   const [active, setActive] = useState<string | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const goal = plan.objective_mode ?? campaign.campaign_spec.objective?.mode;
-  const [say, setSay] = useState("");
+  const [asking, setAsking] = useState<Exclusion | null>(null);
   const [said, setSaid] = useState("");
   const [copied, setCopied] = useState(false);
   const request = useRef<AbortController>(undefined);
@@ -555,6 +594,16 @@ function PlanView({ campaign, versions, index, onVersion, onNew, onHome }: PlanP
     document.getElementById(`c-${id}`)?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" });
   };
   const spec = campaign.campaign_spec;
+  const minFit = spec.constraints?.min_brand_fit ?? 0.7;
+  const minSteady = spec.constraints?.min_reliability ?? 0.75;
+  const less = Math.max(Math.round((s.budget_inr * 0.6) / 1e5), 1);
+  const biggest = plan.allocations[0] && alias(plan.allocations[0].display_alias);
+  const ideas = [
+    s.budget_inr > 2e5 && `Cut it to ₹${less} lakh`,
+    goal === "max_reach" ? "Focus on engagement" : "Focus on reach",
+    s.creators_selected > 4 && `Use at most ${s.creators_selected - 1} creators`,
+    biggest?.includes("#") && `Drop ${biggest}`,
+  ].filter(Boolean) as string[];
   const understood = [
     spec.product_category && sentence(spec.product_category),
     spec.target_audience?.persona !== "general_consumers" && spec.target_audience?.persona && sentence(spec.target_audience.persona),
@@ -607,16 +656,38 @@ function PlanView({ campaign, versions, index, onVersion, onNew, onHome }: PlanP
 
       <main data-busy={busy}>
         <section className="field band headline">
-          <p className="muted">{campaign.raw_brief}</p>
-          <h1 ref={headline}>
-            {rupees(Math.round(budget / 1000) * 1000)} could bring about {count(views)} views
-          </h1>
-          <p className="lead" aria-live="polite">
-            {preview
-              ? "Let go to rebuild the plan at this budget."
-              : said ||
-                `Likely between ${count(s.expected_views.low)} and ${count(s.expected_views.high)}, from ${plural(s.creators_selected, "creator")} making ${plural(s.total_posts, "post")}.`}
-          </p>
+          <div className="hero">
+            <div className="verdict">
+              <p className="brief-line">{campaign.raw_brief}</p>
+              <h1 ref={headline}>
+                <span>{rupees(Math.round(budget / 1000) * 1000)} could bring about</span> {count(views)} views
+              </h1>
+              <div className="likely">
+                <RangeBar range={s.expected_views} max={s.expected_views.high} colour="var(--mint)" />
+                <p>
+                  <span>{count(s.expected_views.low)} at the low end</span>
+                  <span>{count(s.expected_views.high)} at the high end</span>
+                </p>
+              </div>
+              <p className="lead">
+                {preview
+                  ? "Let go to rebuild the plan at this budget."
+                  : `${plural(s.creators_selected, "creator")}, ${plural(s.total_posts, "post")}, over ${plural(campaign.campaign_spec.campaign_duration_weeks ?? 4, "week")}.`}
+              </p>
+            </div>
+            <DecisionMap
+              plan={plan}
+              minFit={minFit}
+              minSteady={minSteady}
+              pool={pool}
+              play={arriving && versions.length === 1}
+              active={active}
+              onHover={setActive}
+              onPick={pick}
+              onAsk={setAsking}
+            />
+          </div>
+          <h2>Where every rupee goes</h2>
           <Blocks items={blocks} unspent={s.unspent_inr} active={active} onHover={setActive} onPick={pick} />
           <p className="pointed">
             {pointed ? (
@@ -657,29 +728,7 @@ function PlanView({ campaign, versions, index, onVersion, onNew, onHome }: PlanP
                 </button>
               ))}
             </div>
-            <form
-              className="say"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (say.trim()) void change({ revision_prompt: say.trim() }, () => setSay(""));
-              }}
-            >
-              <label htmlFor="say">Or just say it</label>
-              <div>
-                <input
-                  id="say"
-                  value={say}
-                  maxLength={1000}
-                  placeholder="Cut it to ₹6 lakh and focus on reach"
-                  onChange={(e) => setSay(e.target.value)}
-                />
-                <button className="main" disabled={!say.trim() || busy}>
-                  Change it
-                </button>
-              </div>
-            </form>
           </div>
-          {problem && <Trouble {...problem} />}
         </section>
 
         <section className="band">
@@ -722,10 +771,7 @@ function PlanView({ campaign, versions, index, onVersion, onNew, onHome }: PlanP
           </p>
           <NotPicked
             plan={plan}
-            onInclude={(id, override) => {
-              scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
-              void change({ patch: { force_include_creator_ids: [id], override_guardrails: override } });
-            }}
+            onAsk={setAsking}
           />
         </section>
 
@@ -762,6 +808,29 @@ function PlanView({ campaign, versions, index, onVersion, onNew, onHome }: PlanP
           </div>
         </footer>
       </main>
+      <Dock
+        busy={busy}
+        said={said}
+        trouble={problem && <Trouble {...problem} onClose={() => setProblem(null)} />}
+        ideas={ideas}
+        onSay={(text, done) => void change({ revision_prompt: text }, done)}
+        onUndo={index > 0 ? () => step(-1) : undefined}
+        onDismiss={() => setSaid("")}
+      />
+      {asking && (
+        <WhyNot
+          key={asking.creator_id}
+          plan={plan}
+          minFit={minFit}
+          minSteady={minSteady}
+          creator={asking}
+          onClose={() => setAsking(null)}
+          onInclude={(override) => {
+            setAsking(null);
+            void change({ patch: { force_include_creator_ids: [asking.creator_id], override_guardrails: override } });
+          }}
+        />
+      )}
     </div>
   );
 }

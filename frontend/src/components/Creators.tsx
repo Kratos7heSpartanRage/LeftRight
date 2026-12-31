@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Dumbbell, GraduationCap, Laugh, Scissors, Smartphone, Sparkles, UserRound, type LucideIcon } from "lucide-react";
 import type { Allocation, Range } from "../lib/api";
 import { alias, count, plural, rupees, sentence, TIERS, words } from "../lib/format";
 import { shade } from "./Blocks";
@@ -61,6 +61,16 @@ function Why({ a, onDrop }: { a: Allocation; onDrop: () => void }) {
   );
 }
 
+/** Creators are anonymous, so their subject stands in for a face. */
+const SUBJECTS: [RegExp, LucideIcon][] = [
+  [/fitness/i, Dumbbell],
+  [/campus|student/i, GraduationCap],
+  [/comedy/i, Laugh],
+  [/grooming/i, Scissors],
+  [/tech|gadget/i, Smartphone],
+  [/beauty|skin/i, Sparkles],
+];
+
 interface Props {
   allocations: Allocation[];
   open: string | null;
@@ -78,6 +88,7 @@ export function Creators({ allocations, open, active, fresh, onHover, onToggle, 
       {allocations.map((a, i) => {
         const id = a.creator_id;
         const colour = shade(i);
+        const Icon = SUBJECTS.find(([name]) => name.test(a.display_alias))?.[1] ?? UserRound;
         return (
           <li key={id} id={`c-${id}`} data-active={active === id} data-open={open === id}>
             <button
@@ -87,7 +98,9 @@ export function Creators({ allocations, open, active, fresh, onHover, onToggle, 
               onMouseEnter={() => onHover(id)}
               onMouseLeave={() => onHover(null)}
             >
-              <i className="swatch" style={{ background: colour }} />
+              <i className="swatch" style={{ background: colour, color: i < 6 ? "#04282c" : "#fff" }}>
+                <Icon size={21} aria-hidden="true" />
+              </i>
               <span className="who">
                 <b>{alias(a.display_alias)}</b>
                 <small>
