@@ -35,23 +35,11 @@ export function Example() {
   const picked = e.creators.find(([name]) => name === active);
 
   return (
-    <section className="field example" aria-label="Example plan">
-      <div className="example-top">
-        <p>Example: a sunscreen launch for students</p>
+    <section className="band example" aria-label="Example plan">
+      <div className="example-ask">
+        <h2>Move the budget. The plan rebuilds itself.</h2>
+        <p className="lead">This one is for a student sunscreen launch.</p>
         <p className="figure">{rupees(Math.round(budget / 1000) * 1000)}</p>
-        <p aria-live="off">
-          {picked
-            ? `${picked[0]}: ${plural(picked[2], "post")}, about ${count(picked[3])} views`
-            : `${plural(e.creators.length, "creator")}, about ${count(views)} views`}
-        </p>
-      </div>
-      <div className="stack">
-        <div style={{ height: `${64 + 36 * (e.budget / EXAMPLE[EXAMPLE.length - 1].budget)}%` }}>
-          <Blocks vertical items={items} unspent={0} active={active} onHover={setActive} />
-        </div>
-      </div>
-      <div className="example-foot">
-        <label htmlFor="example-budget">Drag to change the budget</label>
         <input
           id="example-budget"
           type="range"
@@ -59,10 +47,21 @@ export function Example() {
           max={EXAMPLE.length - 1}
           value={step}
           style={{ "--at": `${(step / (EXAMPLE.length - 1)) * 100}%` } as React.CSSProperties}
+          aria-label="Example budget"
           aria-valuetext={`${rupees(e.budget)}, about ${count(e.views)} views`}
           onChange={(ev) => (setTouched(true), setStep(+ev.target.value))}
         />
-        <small>Invented creators and simulated prices, planned by the real optimizer.</small>
+        <p className="example-says">
+          {picked
+            ? `${picked[0]}: ${plural(picked[2], "post")}, about ${count(picked[3])} views`
+            : `${plural(e.creators.length, "creator")}, about ${count(views)} views`}
+        </p>
+        <p className="note">Invented creators and simulated prices, planned by the real optimizer.</p>
+      </div>
+      <div className="stack">
+        <div style={{ height: `${46 + 54 * (e.budget / EXAMPLE[EXAMPLE.length - 1].budget)}%` }}>
+          <Blocks vertical items={items} unspent={0} active={active} onHover={setActive} />
+        </div>
       </div>
     </section>
   );

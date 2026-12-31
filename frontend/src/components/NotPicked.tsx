@@ -20,14 +20,13 @@ type Filter = keyof typeof FILTERS;
 
 interface Props {
   plan: Plan;
-  onInclude: (id: string, override: boolean) => void;
+  onAsk: (e: Exclusion) => void;
 }
 
-export function NotPicked({ plan, onInclude }: Props) {
+export function NotPicked({ plan, onAsk }: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("close");
   const [shown, setShown] = useState(8);
-  const [asking, setAsking] = useState<Exclusion | null>(null);
 
   const groups = useMemo(
     () => ({
@@ -76,7 +75,7 @@ export function NotPicked({ plan, onInclude }: Props) {
               <b>{alias(e.display_alias)}</b>
               <small>{REASONS[e.reason_codes[0]] ?? e.detail}</small>
             </span>
-            <button className="quiet" onClick={() => setAsking(e)}>
+            <button className="quiet" onClick={() => onAsk(e)}>
               Why not?
             </button>
           </li>
@@ -87,24 +86,28 @@ export function NotPicked({ plan, onInclude }: Props) {
           Show more ({list.length - shown} left)
         </button>
       )}
-      {asking && (
-        <WhyNot
-          key={asking.creator_id}
-          plan={plan}
-          creator={asking}
-          onClose={() => setAsking(null)}
-          onInclude={(override) => {
-            setAsking(null);
-            onInclude(asking.creator_id, override);
-          }}
-        />
-      )}
     </>
   );
 }
 
-function WhyNot(props: {
+function Score({ label, value, needed }: { label: string; value: number; needed: number }) {
+  return (
+    <div className="score" data-pass={value >= needed}>
+      <p>
+        <b>{label}</b> {Math.round(value * 100)} of 100, needs {Math.round(needed * 100)}
+      </p>
+      <div>
+        <i style={{ width: `${value * 100}%` }} />
+        <u style={{ left: `${needed * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export function WhyNot(props: {
   plan: Plan;
+  minFit: number;
+  minSteady: number;
   creator: Exclusion;
   onClose: () => void;
   onInclude: (override: boolean) => void;
@@ -143,7 +146,9 @@ function WhyNot(props: {
       <div>
         <h3 id="ask-title">{alias(creator.display_alias)}</h3>
         <p className="muted">{TIERS[creator.tier]}</p>
-        <p>{creator.detail}</p>
+        <p>{creator.reason_codes.map((c) => REASONS[c] ?? creator.detail).join(". ")}.</p>
+        <Score label="Fits your product" value={creator.audit_evidence.brand_fit} needed={props.minFit} />
+        <Score label="Steady engagement" value={creator.audit_evidence.reliability} needed={props.minSteady} />
         {creator.audit_evidence.warnings?.map((w) => (
           <p key={w} className="warn">
             {w}
@@ -164,7 +169,7 @@ function WhyNot(props: {
               </div>
             </div>
             <p>
-              Your spend becomes {rupees(swap.required_spend_inr ?? 0)}.{" "}
+              They would get {rupees(swap.required_spend_inr ?? 0)}.{" "}
               {dropped.length > 0
                 ? `${plural(dropped.length, "creator")} would leave to make room: ${dropped.map((d) => names.get(d) ?? d).join(", ")}.`
                 : "Nobody else has to leave."}
