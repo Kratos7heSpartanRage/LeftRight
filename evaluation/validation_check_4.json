@@ -1,0 +1,5775 @@
+{
+  "check": "validation_check_4_plan_backtest",
+  "dataset": "YouNiverse v1.1 (CC BY 4.0)",
+  "generated_at_utc": "2026-12-30T15:35:39.648876+00:00",
+  "dataset_counts": {
+    "posts": 103716,
+    "creators": 169,
+    "cells": 28
+  },
+  "model_train_cutoff": "2018-10-01",
+  "window_days": 60,
+  "seed": 42,
+  "bootstrap_resamples": 1000,
+  "pricing_is_simulated": true,
+  "disclaimer": "Observational historical backtest on subsequent organic posts under simulated prices; it measures historical allocation efficiency, not causal advertising ROI or sales lift.",
+  "limitations": [
+    "Creators need >=5 posts before the cutoff and >=3 in the window. The second condition uses future information; it applies equally to every strategy but is a survivorship boundary.",
+    "View and like counts are crawl-time totals (Oct-Nov 2019), so prior-post features and training labels include views gained after the cutoff.",
+    "YouNiverse has no usable comment counts here: engagement is likes only, and the Auditor's comment ratio is constant.",
+    "Each cell is a single-category campaign, so brand fit is fixed at 1.0 for every creator and the rising-topic floor is off.",
+    "Cells share creators across cutoffs and are not independent, so intervals are likely too narrow.",
+    "Prices are an Indian rate-card simulation applied to English-language channels.",
+    "Cells where the default minimum-creator rule is infeasible are skipped, which favours the plan. sensitivity_all_cells relaxes that rule to 1 creator and scores every cell; report both.",
+    "The YouNiverse subset is rebuilt locally and is not the one behind Checks 1-3; see dataset_counts."
+  ],
+  "scenarios": [
+    {
+      "budget_inr": 1000000,
+      "regime": "A",
+      "pricing_regime": "india_2026_midmarket",
+      "cells_evaluated": 18,
+      "cells_skipped_infeasible": [
+        "2018-10-01/comedy",
+        "2018-10-01/science_technology",
+        "2018-10-01/sports",
+        "2019-01-01/comedy",
+        "2019-01-01/science_technology",
+        "2019-01-01/sports",
+        "2019-04-01/comedy",
+        "2019-04-01/science_technology",
+        "2019-07-01/comedy",
+        "2019-07-01/science_technology"
+      ],
+      "totals": {
+        "milp_lgbm_cqr": {
+          "spend_inr": 17780000,
+          "views": 98793198,
+          "engagement": 1309642,
+          "posts": 183,
+          "budget_utilization_pct": 98.78,
+          "er_view": 0.01326,
+          "cpm_inr": 179.97,
+          "cpe_inr": 13.58
+        },
+        "milp_recent_median": {
+          "spend_inr": 17695800,
+          "views": 95165886,
+          "engagement": 1289612,
+          "posts": 180,
+          "budget_utilization_pct": 98.31,
+          "er_view": 0.01355,
+          "cpm_inr": 185.95,
+          "cpe_inr": 13.72
+        },
+        "top_followed_1_post": {
+          "spend_inr": 17744500,
+          "views": 24357019,
+          "engagement": 316175,
+          "posts": 43,
+          "budget_utilization_pct": 98.58,
+          "er_view": 0.01298,
+          "cpm_inr": 728.52,
+          "cpe_inr": 56.12
+        },
+        "top_followed_3_posts": {
+          "spend_inr": 17748550,
+          "views": 26191832,
+          "engagement": 366033,
+          "posts": 45,
+          "budget_utilization_pct": 98.6,
+          "er_view": 0.01398,
+          "cpm_inr": 677.64,
+          "cpe_inr": 48.49
+        }
+      },
+      "comparisons": {
+        "milp_lgbm_cqr_vs_top_followed_1_post": {
+          "views": {
+            "pooled_lift_pct": 305.6,
+            "pooled_ci95_low": 6.42,
+            "pooled_ci95_high": 1359.42,
+            "median_cell_lift_pct": 242.58,
+            "median_ci95_low": 183.49,
+            "median_ci95_high": 604.06,
+            "win_rate": 0.8333
+          },
+          "engagement": {
+            "pooled_lift_pct": 314.21,
+            "pooled_ci95_low": 57.98,
+            "pooled_ci95_high": 1112.43,
+            "median_cell_lift_pct": 716.05,
+            "median_ci95_low": 162.6,
+            "median_ci95_high": 2133.63,
+            "win_rate": 0.8333
+          }
+        },
+        "milp_lgbm_cqr_vs_top_followed_3_posts": {
+          "views": {
+            "pooled_lift_pct": 277.19,
+            "pooled_ci95_low": -2.16,
+            "pooled_ci95_high": 1174.32,
+            "median_cell_lift_pct": 219.5,
+            "median_ci95_low": 119.72,
+            "median_ci95_high": 604.06,
+            "win_rate": 0.7778
+          },
+          "engagement": {
+            "pooled_lift_pct": 257.79,
+            "pooled_ci95_low": 41.94,
+            "pooled_ci95_high": 898.32,
+            "median_cell_lift_pct": 716.05,
+            "median_ci95_low": 142.35,
+            "median_ci95_high": 2133.63,
+            "win_rate": 0.7778
+          }
+        },
+        "milp_lgbm_cqr_vs_milp_recent_median": {
+          "views": {
+            "pooled_lift_pct": 3.81,
+            "pooled_ci95_low": 0.39,
+            "pooled_ci95_high": 14.87,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 1.33,
+            "win_rate": 0.3889
+          },
+          "engagement": {
+            "pooled_lift_pct": 1.55,
+            "pooled_ci95_low": -3.68,
+            "pooled_ci95_high": 7.22,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 2.95,
+            "win_rate": 0.3889
+          }
+        }
+      },
+      "cells": [
+        {
+          "cutoff": "2018-10-01",
+          "category": "education",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 990050,
+            "views": 3809604,
+            "engagement": 70309
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 990050,
+            "views": 3809604,
+            "engagement": 70309
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 980000,
+            "views": 132732,
+            "engagement": 2113
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 980000,
+            "views": 132732,
+            "engagement": 2113
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 999800,
+            "views": 28776669,
+            "engagement": 515523
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 11,
+            "spend_inr": 993150,
+            "views": 28629469,
+            "engagement": 511522
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 996500,
+            "views": 330590,
+            "engagement": 14072
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 996500,
+            "views": 330590,
+            "engagement": 14072
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "howto_style",
+          "pool_size": 13,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 997500,
+            "views": 907565,
+            "engagement": 21622
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 990750,
+            "views": 468594,
+            "engagement": 10889
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 980000,
+            "views": 274955,
+            "engagement": 5711
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 4,
+            "spend_inr": 981700,
+            "views": 1550284,
+            "engagement": 44043
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "people_blogs",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 7,
+            "posts": 18,
+            "spend_inr": 977750,
+            "views": 8164717,
+            "engagement": 65588
+          },
+          "milp_recent_median": {
+            "creators": 7,
+            "posts": 18,
+            "spend_inr": 977750,
+            "views": 8164717,
+            "engagement": 65588
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 997000,
+            "views": 1880360,
+            "engagement": 24976
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 5,
+            "spend_inr": 998800,
+            "views": 1892292,
+            "engagement": 25396
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "education",
+          "pool_size": 19,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 983300,
+            "views": 2479478,
+            "engagement": 51354
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 983300,
+            "views": 2479478,
+            "engagement": 51354
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 997000,
+            "views": 430812,
+            "engagement": 3287
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 997000,
+            "views": 430812,
+            "engagement": 3287
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "entertainment",
+          "pool_size": 44,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 9,
+            "spend_inr": 993950,
+            "views": 34168166,
+            "engagement": 142177
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 9,
+            "spend_inr": 988450,
+            "views": 33846195,
+            "engagement": 131658
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 1000000,
+            "views": 214609,
+            "engagement": 11490
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 1000000,
+            "views": 214609,
+            "engagement": 11490
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "howto_style",
+          "pool_size": 16,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 998500,
+            "views": 3418034,
+            "engagement": 62380
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 995800,
+            "views": 3456660,
+            "engagement": 64065
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 966000,
+            "views": 772740,
+            "engagement": 62846
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 3,
+            "spend_inr": 966550,
+            "views": 1320292,
+            "engagement": 73952
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "people_blogs",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 9,
+            "posts": 21,
+            "spend_inr": 998600,
+            "views": 527036,
+            "engagement": 11149
+          },
+          "milp_recent_median": {
+            "creators": 9,
+            "posts": 21,
+            "spend_inr": 998600,
+            "views": 527036,
+            "engagement": 11149
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 999500,
+            "views": 2432489,
+            "engagement": 49482
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 999500,
+            "views": 2432489,
+            "engagement": 49482
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "education",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 990650,
+            "views": 501372,
+            "engagement": 20414
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 951550,
+            "views": 553283,
+            "engagement": 21833
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 993500,
+            "views": 1237014,
+            "engagement": 4253
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 993500,
+            "views": 1237014,
+            "engagement": 4253
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "entertainment",
+          "pool_size": 43,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 9,
+            "spend_inr": 997350,
+            "views": 1625647,
+            "engagement": 50842
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 990650,
+            "views": 1837877,
+            "engagement": 70970
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 997000,
+            "views": 457815,
+            "engagement": 1775
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 997000,
+            "views": 457815,
+            "engagement": 1775
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "howto_style",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 10,
+            "spend_inr": 988900,
+            "views": 3780911,
+            "engagement": 48465
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 987900,
+            "views": 2479070,
+            "engagement": 46109
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 993000,
+            "views": 1149607,
+            "engagement": 21190
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 993000,
+            "views": 1149607,
+            "engagement": 21190
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 7,
+            "posts": 12,
+            "spend_inr": 995500,
+            "views": 2893464,
+            "engagement": 74383
+          },
+          "milp_recent_median": {
+            "creators": 7,
+            "posts": 10,
+            "spend_inr": 994150,
+            "views": 2844693,
+            "engagement": 73873
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 998000,
+            "views": 933012,
+            "engagement": 11184
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 998000,
+            "views": 933012,
+            "engagement": 11184
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 11,
+            "spend_inr": 991050,
+            "views": 682872,
+            "engagement": 12330
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 11,
+            "spend_inr": 991050,
+            "views": 682872,
+            "engagement": 12330
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 967000,
+            "views": 242813,
+            "engagement": 4816
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 967000,
+            "views": 242813,
+            "engagement": 4816
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "education",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 971850,
+            "views": 132585,
+            "engagement": 4876
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 971850,
+            "views": 132585,
+            "engagement": 4876
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 998000,
+            "views": 11302445,
+            "engagement": 4
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 998000,
+            "views": 11302445,
+            "engagement": 4
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 10,
+            "spend_inr": 1000000,
+            "views": 3169341,
+            "engagement": 55219
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 10,
+            "spend_inr": 986750,
+            "views": 1581018,
+            "engagement": 44768
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 992500,
+            "views": 1755407,
+            "engagement": 90607
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 992500,
+            "views": 1755407,
+            "engagement": 90607
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "howto_style",
+          "pool_size": 14,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 969850,
+            "views": 265312,
+            "engagement": 10733
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 969850,
+            "views": 265312,
+            "engagement": 10733
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 965000,
+            "views": 31865,
+            "engagement": 668
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 965000,
+            "views": 31865,
+            "engagement": 668
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 7,
+            "posts": 11,
+            "spend_inr": 996150,
+            "views": 2172594,
+            "engagement": 68980
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 994950,
+            "views": 2089592,
+            "engagement": 64288
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 997500,
+            "views": 760325,
+            "engagement": 7132
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 997500,
+            "views": 760325,
+            "engagement": 7132
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 9,
+            "spend_inr": 939250,
+            "views": 1317831,
+            "engagement": 23298
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 9,
+            "spend_inr": 939250,
+            "views": 1317831,
+            "engagement": 23298
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 927000,
+            "views": 17429,
+            "engagement": 569
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 927000,
+            "views": 17429,
+            "engagement": 569
+          }
+        }
+      ]
+    },
+    {
+      "budget_inr": 1000000,
+      "regime": "B",
+      "pricing_regime": "india_2026_agency_premium",
+      "cells_evaluated": 18,
+      "cells_skipped_infeasible": [
+        "2018-10-01/comedy",
+        "2018-10-01/science_technology",
+        "2018-10-01/sports",
+        "2019-01-01/comedy",
+        "2019-01-01/science_technology",
+        "2019-01-01/sports",
+        "2019-04-01/comedy",
+        "2019-04-01/science_technology",
+        "2019-07-01/comedy",
+        "2019-07-01/science_technology"
+      ],
+      "totals": {
+        "milp_lgbm_cqr": {
+          "spend_inr": 17668800,
+          "views": 75823518,
+          "engagement": 785506,
+          "posts": 184,
+          "budget_utilization_pct": 98.16,
+          "er_view": 0.01036,
+          "cpm_inr": 233.03,
+          "cpe_inr": 22.49
+        },
+        "milp_recent_median": {
+          "spend_inr": 17682850,
+          "views": 74142475,
+          "engagement": 809706,
+          "posts": 178,
+          "budget_utilization_pct": 98.24,
+          "er_view": 0.01092,
+          "cpm_inr": 238.5,
+          "cpe_inr": 21.84
+        },
+        "top_followed_1_post": {
+          "spend_inr": 17805000,
+          "views": 23270980,
+          "engagement": 458605,
+          "posts": 42,
+          "budget_utilization_pct": 98.92,
+          "er_view": 0.01971,
+          "cpm_inr": 765.12,
+          "cpe_inr": 38.82
+        },
+        "top_followed_3_posts": {
+          "spend_inr": 17809500,
+          "views": 23284693,
+          "engagement": 458995,
+          "posts": 43,
+          "budget_utilization_pct": 98.94,
+          "er_view": 0.01971,
+          "cpm_inr": 764.86,
+          "cpe_inr": 38.8
+        }
+      },
+      "comparisons": {
+        "milp_lgbm_cqr_vs_top_followed_1_post": {
+          "views": {
+            "pooled_lift_pct": 225.83,
+            "pooled_ci95_low": 34.31,
+            "pooled_ci95_high": 933.17,
+            "median_cell_lift_pct": 181.34,
+            "median_ci95_low": 5.36,
+            "median_ci95_high": 445.63,
+            "win_rate": 0.7222
+          },
+          "engagement": {
+            "pooled_lift_pct": 71.28,
+            "pooled_ci95_low": -11.76,
+            "pooled_ci95_high": 287.18,
+            "median_cell_lift_pct": 118.81,
+            "median_ci95_low": 25.45,
+            "median_ci95_high": 602.97,
+            "win_rate": 0.7778
+          }
+        },
+        "milp_lgbm_cqr_vs_top_followed_3_posts": {
+          "views": {
+            "pooled_lift_pct": 225.64,
+            "pooled_ci95_low": 34.18,
+            "pooled_ci95_high": 933.12,
+            "median_cell_lift_pct": 181.33,
+            "median_ci95_low": 5.36,
+            "median_ci95_high": 445.63,
+            "win_rate": 0.7222
+          },
+          "engagement": {
+            "pooled_lift_pct": 71.14,
+            "pooled_ci95_low": -11.84,
+            "pooled_ci95_high": 286.59,
+            "median_cell_lift_pct": 118.81,
+            "median_ci95_low": 25.05,
+            "median_ci95_high": 602.96,
+            "win_rate": 0.7778
+          }
+        },
+        "milp_lgbm_cqr_vs_milp_recent_median": {
+          "views": {
+            "pooled_lift_pct": 2.27,
+            "pooled_ci95_low": -0.15,
+            "pooled_ci95_high": 10.75,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.2222
+          },
+          "engagement": {
+            "pooled_lift_pct": -2.99,
+            "pooled_ci95_low": -10.57,
+            "pooled_ci95_high": 3.71,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.1667
+          }
+        }
+      },
+      "cells": [
+        {
+          "cutoff": "2018-10-01",
+          "category": "education",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 985900,
+            "views": 827347,
+            "engagement": 44741
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 985900,
+            "views": 827347,
+            "engagement": 44741
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 993000,
+            "views": 1148992,
+            "engagement": 19020
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 993000,
+            "views": 1148992,
+            "engagement": 19020
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 11,
+            "spend_inr": 995950,
+            "views": 11090487,
+            "engagement": 89315
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 11,
+            "spend_inr": 995950,
+            "views": 11090487,
+            "engagement": 89315
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 999500,
+            "views": 7994750,
+            "engagement": 21080
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 999500,
+            "views": 7994750,
+            "engagement": 21080
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "howto_style",
+          "pool_size": 13,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 11,
+            "spend_inr": 965150,
+            "views": 896465,
+            "engagement": 22026
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 11,
+            "spend_inr": 965150,
+            "views": 896465,
+            "engagement": 22026
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 984500,
+            "views": 685687,
+            "engagement": 16164
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 984500,
+            "views": 685687,
+            "engagement": 16164
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "people_blogs",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 7,
+            "posts": 17,
+            "spend_inr": 967200,
+            "views": 8159705,
+            "engagement": 65359
+          },
+          "milp_recent_median": {
+            "creators": 7,
+            "posts": 16,
+            "spend_inr": 962300,
+            "views": 8161813,
+            "engagement": 65491
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 1000000,
+            "views": 2096056,
+            "engagement": 31664
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 1000000,
+            "views": 2096056,
+            "engagement": 31664
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "education",
+          "pool_size": 19,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 9,
+            "spend_inr": 977850,
+            "views": 2344279,
+            "engagement": 44194
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 982550,
+            "views": 2416296,
+            "engagement": 45251
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 996000,
+            "views": 576191,
+            "engagement": 19113
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 996000,
+            "views": 576191,
+            "engagement": 19113
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "entertainment",
+          "pool_size": 44,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 8,
+            "spend_inr": 997900,
+            "views": 34049397,
+            "engagement": 134676
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 8,
+            "spend_inr": 997900,
+            "views": 34049397,
+            "engagement": 134676
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 996000,
+            "views": 33541,
+            "engagement": 977
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 996000,
+            "views": 33541,
+            "engagement": 977
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "howto_style",
+          "pool_size": 16,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 994200,
+            "views": 3278413,
+            "engagement": 57017
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 994200,
+            "views": 3278413,
+            "engagement": 57017
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 999500,
+            "views": 771796,
+            "engagement": 61850
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 999500,
+            "views": 771796,
+            "engagement": 61850
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "people_blogs",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 8,
+            "posts": 22,
+            "spend_inr": 970350,
+            "views": 550889,
+            "engagement": 11881
+          },
+          "milp_recent_median": {
+            "creators": 8,
+            "posts": 20,
+            "spend_inr": 996200,
+            "views": 502753,
+            "engagement": 10403
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 999500,
+            "views": 357118,
+            "engagement": 8499
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 999500,
+            "views": 357118,
+            "engagement": 8499
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "education",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 980900,
+            "views": 453164,
+            "engagement": 15512
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 980900,
+            "views": 453164,
+            "engagement": 15512
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 971000,
+            "views": 2604438,
+            "engagement": 144729
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 971000,
+            "views": 2604438,
+            "engagement": 144729
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "entertainment",
+          "pool_size": 43,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 994850,
+            "views": 1627736,
+            "engagement": 47607
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 997650,
+            "views": 1672115,
+            "engagement": 69774
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 999500,
+            "views": 20162,
+            "engagement": 703
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 999500,
+            "views": 20162,
+            "engagement": 703
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "howto_style",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 6,
+            "spend_inr": 996550,
+            "views": 2659415,
+            "engagement": 27733
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 986000,
+            "views": 2422614,
+            "engagement": 42835
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 997000,
+            "views": 22321,
+            "engagement": 569
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 997000,
+            "views": 22321,
+            "engagement": 569
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 7,
+            "posts": 13,
+            "spend_inr": 997500,
+            "views": 2889961,
+            "engagement": 73196
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 995550,
+            "views": 2808010,
+            "engagement": 72753
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 990500,
+            "views": 1169851,
+            "engagement": 20424
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 4,
+            "spend_inr": 996350,
+            "views": 1169891,
+            "engagement": 20425
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 10,
+            "spend_inr": 917650,
+            "views": 548263,
+            "engagement": 8942
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 10,
+            "spend_inr": 917650,
+            "views": 548263,
+            "engagement": 8942
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 935000,
+            "views": 862604,
+            "engagement": 15343
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 935000,
+            "views": 862604,
+            "engagement": 15343
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "education",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 990600,
+            "views": 121284,
+            "engagement": 4593
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 990600,
+            "views": 121284,
+            "engagement": 4593
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 987500,
+            "views": 297238,
+            "engagement": 8132
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 987500,
+            "views": 297238,
+            "engagement": 8132
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 996200,
+            "views": 2379088,
+            "engagement": 41828
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 11,
+            "spend_inr": 994300,
+            "views": 946429,
+            "engagement": 29491
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 998000,
+            "views": 753740,
+            "engagement": 32109
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 998000,
+            "views": 753740,
+            "engagement": 32109
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "howto_style",
+          "pool_size": 14,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 5,
+            "spend_inr": 987000,
+            "views": 85815,
+            "engagement": 2951
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 5,
+            "spend_inr": 987000,
+            "views": 85815,
+            "engagement": 2951
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 973000,
+            "views": 12875,
+            "engagement": 188
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 973000,
+            "views": 12875,
+            "engagement": 188
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 999300,
+            "views": 2063940,
+            "engagement": 63169
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 999300,
+            "views": 2063940,
+            "engagement": 63169
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 998500,
+            "views": 3691248,
+            "engagement": 55105
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 3,
+            "spend_inr": 997150,
+            "views": 3704921,
+            "engagement": 55494
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 9,
+            "spend_inr": 953750,
+            "views": 1797870,
+            "engagement": 30766
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 9,
+            "spend_inr": 953750,
+            "views": 1797870,
+            "engagement": 30766
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 987000,
+            "views": 172372,
+            "engagement": 2936
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 987000,
+            "views": 172372,
+            "engagement": 2936
+          }
+        }
+      ]
+    },
+    {
+      "budget_inr": 1000000,
+      "regime": "C",
+      "pricing_regime": "india_2026_view_linear",
+      "cells_evaluated": 23,
+      "cells_skipped_infeasible": [
+        "2018-10-01/comedy",
+        "2018-10-01/sports",
+        "2019-01-01/comedy",
+        "2019-04-01/comedy",
+        "2019-07-01/comedy"
+      ],
+      "totals": {
+        "milp_lgbm_cqr": {
+          "spend_inr": 17825100,
+          "views": 71086009,
+          "engagement": 1941281,
+          "posts": 442,
+          "budget_utilization_pct": 77.5,
+          "er_view": 0.02731,
+          "cpm_inr": 250.75,
+          "cpe_inr": 9.18
+        },
+        "milp_recent_median": {
+          "spend_inr": 17824850,
+          "views": 67983115,
+          "engagement": 1868385,
+          "posts": 419,
+          "budget_utilization_pct": 77.5,
+          "er_view": 0.02748,
+          "cpm_inr": 262.2,
+          "cpe_inr": 9.54
+        },
+        "top_followed_1_post": {
+          "spend_inr": 16782000,
+          "views": 61674073,
+          "engagement": 1242659,
+          "posts": 219,
+          "budget_utilization_pct": 72.97,
+          "er_view": 0.02015,
+          "cpm_inr": 272.11,
+          "cpe_inr": 13.5
+        },
+        "top_followed_3_posts": {
+          "spend_inr": 21643950,
+          "views": 102310927,
+          "engagement": 2033100,
+          "posts": 366,
+          "budget_utilization_pct": 94.1,
+          "er_view": 0.01987,
+          "cpm_inr": 211.55,
+          "cpe_inr": 10.65
+        }
+      },
+      "comparisons": {
+        "milp_lgbm_cqr_vs_top_followed_1_post": {
+          "views": {
+            "pooled_lift_pct": 15.26,
+            "pooled_ci95_low": -25.56,
+            "pooled_ci95_high": 99.3,
+            "median_cell_lift_pct": 80.72,
+            "median_ci95_low": -10.1,
+            "median_ci95_high": 150.32,
+            "win_rate": 0.6522
+          },
+          "engagement": {
+            "pooled_lift_pct": 56.22,
+            "pooled_ci95_low": 8.58,
+            "pooled_ci95_high": 138.8,
+            "median_cell_lift_pct": 95.49,
+            "median_ci95_low": 21.15,
+            "median_ci95_high": 182.96,
+            "win_rate": 0.8261
+          }
+        },
+        "milp_lgbm_cqr_vs_top_followed_3_posts": {
+          "views": {
+            "pooled_lift_pct": -30.52,
+            "pooled_ci95_low": -58.82,
+            "pooled_ci95_high": 40.0,
+            "median_cell_lift_pct": -3.91,
+            "median_ci95_low": -25.15,
+            "median_ci95_high": 62.85,
+            "win_rate": 0.4783
+          },
+          "engagement": {
+            "pooled_lift_pct": -4.52,
+            "pooled_ci95_low": -45.61,
+            "pooled_ci95_high": 79.4,
+            "median_cell_lift_pct": 11.98,
+            "median_ci95_low": -44.61,
+            "median_ci95_high": 84.36,
+            "win_rate": 0.5652
+          }
+        },
+        "milp_lgbm_cqr_vs_milp_recent_median": {
+          "views": {
+            "pooled_lift_pct": 4.56,
+            "pooled_ci95_low": -0.56,
+            "pooled_ci95_high": 11.81,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 1.16,
+            "win_rate": 0.3478
+          },
+          "engagement": {
+            "pooled_lift_pct": 3.9,
+            "pooled_ci95_low": -1.63,
+            "pooled_ci95_high": 10.71,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.3043
+          }
+        }
+      },
+      "cells": [
+        {
+          "cutoff": "2018-10-01",
+          "category": "education",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 9,
+            "posts": 15,
+            "spend_inr": 999300,
+            "views": 3136816,
+            "engagement": 107492
+          },
+          "milp_recent_median": {
+            "creators": 9,
+            "posts": 13,
+            "spend_inr": 999300,
+            "views": 2786327,
+            "engagement": 84670
+          },
+          "top_followed_1_post": {
+            "creators": 6,
+            "posts": 6,
+            "spend_inr": 999000,
+            "views": 420766,
+            "engagement": 16449
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 7,
+            "spend_inr": 1000000,
+            "views": 455736,
+            "engagement": 16729
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 19,
+            "spend_inr": 999950,
+            "views": 4225880,
+            "engagement": 118668
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 14,
+            "spend_inr": 999750,
+            "views": 2410352,
+            "engagement": 85265
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 999500,
+            "views": 10436362,
+            "engagement": 41937
+          },
+          "top_followed_3_posts": {
+            "creators": 8,
+            "posts": 21,
+            "spend_inr": 1000000,
+            "views": 5599099,
+            "engagement": 96745
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "howto_style",
+          "pool_size": 13,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 429150,
+            "views": 2495665,
+            "engagement": 46404
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 429150,
+            "views": 2495665,
+            "engagement": 46404
+          },
+          "top_followed_1_post": {
+            "creators": 12,
+            "posts": 12,
+            "spend_inr": 529000,
+            "views": 959235,
+            "engagement": 23117
+          },
+          "top_followed_3_posts": {
+            "creators": 9,
+            "posts": 23,
+            "spend_inr": 999800,
+            "views": 3690534,
+            "engagement": 83773
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "people_blogs",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 8,
+            "posts": 22,
+            "spend_inr": 552350,
+            "views": 4368466,
+            "engagement": 54027
+          },
+          "milp_recent_median": {
+            "creators": 8,
+            "posts": 22,
+            "spend_inr": 552350,
+            "views": 4368466,
+            "engagement": 54027
+          },
+          "top_followed_1_post": {
+            "creators": 6,
+            "posts": 6,
+            "spend_inr": 999500,
+            "views": 897364,
+            "engagement": 42880
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 999900,
+            "views": 918933,
+            "engagement": 43123
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 17,
+            "spend_inr": 636350,
+            "views": 2589643,
+            "engagement": 48560
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 17,
+            "spend_inr": 636350,
+            "views": 2589643,
+            "engagement": 48560
+          },
+          "top_followed_1_post": {
+            "creators": 8,
+            "posts": 8,
+            "spend_inr": 321000,
+            "views": 1150080,
+            "engagement": 23012
+          },
+          "top_followed_3_posts": {
+            "creators": 8,
+            "posts": 24,
+            "spend_inr": 882850,
+            "views": 4392244,
+            "engagement": 98693
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "education",
+          "pool_size": 19,
+          "milp_lgbm_cqr": {
+            "creators": 9,
+            "posts": 15,
+            "spend_inr": 997850,
+            "views": 7744807,
+            "engagement": 258247
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 19,
+            "spend_inr": 998450,
+            "views": 7655960,
+            "engagement": 260022
+          },
+          "top_followed_1_post": {
+            "creators": 10,
+            "posts": 10,
+            "spend_inr": 999000,
+            "views": 1174161,
+            "engagement": 32151
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 11,
+            "spend_inr": 999400,
+            "views": 1593618,
+            "engagement": 34347
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "entertainment",
+          "pool_size": 44,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 18,
+            "spend_inr": 999600,
+            "views": 2232296,
+            "engagement": 94178
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 11,
+            "spend_inr": 999700,
+            "views": 1783602,
+            "engagement": 76998
+          },
+          "top_followed_1_post": {
+            "creators": 10,
+            "posts": 10,
+            "spend_inr": 1000000,
+            "views": 2482989,
+            "engagement": 79361
+          },
+          "top_followed_3_posts": {
+            "creators": 7,
+            "posts": 14,
+            "spend_inr": 999600,
+            "views": 1822047,
+            "engagement": 51083
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "howto_style",
+          "pool_size": 16,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 635300,
+            "views": 3592952,
+            "engagement": 82066
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 635300,
+            "views": 3592952,
+            "engagement": 82066
+          },
+          "top_followed_1_post": {
+            "creators": 15,
+            "posts": 15,
+            "spend_inr": 690000,
+            "views": 3039293,
+            "engagement": 114434
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 11,
+            "spend_inr": 999250,
+            "views": 1494123,
+            "engagement": 75443
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "people_blogs",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 28,
+            "spend_inr": 710750,
+            "views": 1959383,
+            "engagement": 47432
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 28,
+            "spend_inr": 710750,
+            "views": 1959383,
+            "engagement": 47432
+          },
+          "top_followed_1_post": {
+            "creators": 14,
+            "posts": 14,
+            "spend_inr": 1000000,
+            "views": 2225753,
+            "engagement": 41703
+          },
+          "top_followed_3_posts": {
+            "creators": 9,
+            "posts": 17,
+            "spend_inr": 999900,
+            "views": 2210646,
+            "engagement": 42357
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "science_technology",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 15,
+            "spend_inr": 360300,
+            "views": 1573619,
+            "engagement": 29679
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 15,
+            "spend_inr": 360300,
+            "views": 1573619,
+            "engagement": 29679
+          },
+          "top_followed_1_post": {
+            "creators": 6,
+            "posts": 6,
+            "spend_inr": 192000,
+            "views": 975684,
+            "engagement": 32895
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 18,
+            "spend_inr": 528050,
+            "views": 2080454,
+            "engagement": 70653
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 15,
+            "spend_inr": 880100,
+            "views": 6224049,
+            "engagement": 70630
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 15,
+            "spend_inr": 880100,
+            "views": 6224049,
+            "engagement": 70630
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 397000,
+            "views": 1798015,
+            "engagement": 26571
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 18,
+            "spend_inr": 985950,
+            "views": 4806913,
+            "engagement": 75318
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "education",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 10,
+            "spend_inr": 999250,
+            "views": 3892038,
+            "engagement": 196461
+          },
+          "milp_recent_median": {
+            "creators": 7,
+            "posts": 11,
+            "spend_inr": 998700,
+            "views": 4498241,
+            "engagement": 222082
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 999500,
+            "views": 8458560,
+            "engagement": 176823
+          },
+          "top_followed_3_posts": {
+            "creators": 8,
+            "posts": 21,
+            "spend_inr": 998400,
+            "views": 6040509,
+            "engagement": 39760
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "entertainment",
+          "pool_size": 43,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 17,
+            "spend_inr": 999800,
+            "views": 3739767,
+            "engagement": 105646
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 16,
+            "spend_inr": 998850,
+            "views": 3750676,
+            "engagement": 110380
+          },
+          "top_followed_1_post": {
+            "creators": 10,
+            "posts": 10,
+            "spend_inr": 999000,
+            "views": 1527018,
+            "engagement": 33006
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 999500,
+            "views": 2429664,
+            "engagement": 41074
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "howto_style",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 364600,
+            "views": 2094787,
+            "engagement": 53958
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 364600,
+            "views": 2094787,
+            "engagement": 53958
+          },
+          "top_followed_1_post": {
+            "creators": 16,
+            "posts": 16,
+            "spend_inr": 662500,
+            "views": 3172433,
+            "engagement": 40642
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 998450,
+            "views": 1883504,
+            "engagement": 25538
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 21,
+            "spend_inr": 998450,
+            "views": 2309907,
+            "engagement": 71797
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 12,
+            "spend_inr": 999950,
+            "views": 2140127,
+            "engagement": 55038
+          },
+          "top_followed_1_post": {
+            "creators": 9,
+            "posts": 9,
+            "spend_inr": 999000,
+            "views": 11297314,
+            "engagement": 185583
+          },
+          "top_followed_3_posts": {
+            "creators": 8,
+            "posts": 15,
+            "spend_inr": 999650,
+            "views": 11280126,
+            "engagement": 186379
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "science_technology",
+          "pool_size": 9,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 655550,
+            "views": 5001263,
+            "engagement": 92599
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 655550,
+            "views": 5001263,
+            "engagement": 92599
+          },
+          "top_followed_1_post": {
+            "creators": 9,
+            "posts": 9,
+            "spend_inr": 455000,
+            "views": 2486002,
+            "engagement": 47366
+          },
+          "top_followed_3_posts": {
+            "creators": 9,
+            "posts": 23,
+            "spend_inr": 990850,
+            "views": 37864121,
+            "engagement": 650571
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 17,
+            "spend_inr": 750300,
+            "views": 1997882,
+            "engagement": 38718
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 17,
+            "spend_inr": 750300,
+            "views": 1997882,
+            "engagement": 38718
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 450000,
+            "views": 1520939,
+            "engagement": 29140
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 15,
+            "spend_inr": 998300,
+            "views": 2586472,
+            "engagement": 52154
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "education",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 8,
+            "posts": 9,
+            "spend_inr": 998350,
+            "views": 1644473,
+            "engagement": 65819
+          },
+          "milp_recent_median": {
+            "creators": 7,
+            "posts": 10,
+            "spend_inr": 998400,
+            "views": 1226621,
+            "engagement": 56756
+          },
+          "top_followed_1_post": {
+            "creators": 9,
+            "posts": 9,
+            "spend_inr": 1000000,
+            "views": 1867097,
+            "engagement": 18557
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 999650,
+            "views": 707400,
+            "engagement": 14708
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 16,
+            "spend_inr": 999100,
+            "views": 3479517,
+            "engagement": 162125
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 10,
+            "spend_inr": 998500,
+            "views": 3437068,
+            "engagement": 160341
+          },
+          "top_followed_1_post": {
+            "creators": 11,
+            "posts": 11,
+            "spend_inr": 999500,
+            "views": 1390043,
+            "engagement": 45828
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 13,
+            "spend_inr": 998850,
+            "views": 2136633,
+            "engagement": 40053
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "howto_style",
+          "pool_size": 14,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 272300,
+            "views": 1271774,
+            "engagement": 37749
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 272300,
+            "views": 1271774,
+            "engagement": 37749
+          },
+          "top_followed_1_post": {
+            "creators": 13,
+            "posts": 13,
+            "spend_inr": 115000,
+            "views": 165028,
+            "engagement": 4756
+          },
+          "top_followed_3_posts": {
+            "creators": 13,
+            "posts": 39,
+            "spend_inr": 316350,
+            "views": 1323457,
+            "engagement": 39940
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 19,
+            "spend_inr": 999650,
+            "views": 2253068,
+            "engagement": 76720
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 20,
+            "spend_inr": 999450,
+            "views": 1866701,
+            "engagement": 72705
+          },
+          "top_followed_1_post": {
+            "creators": 12,
+            "posts": 12,
+            "spend_inr": 999500,
+            "views": 1246749,
+            "engagement": 63293
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 11,
+            "spend_inr": 998950,
+            "views": 1114698,
+            "engagement": 53717
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 772750,
+            "views": 1048380,
+            "engagement": 38675
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 772750,
+            "views": 1048380,
+            "engagement": 38675
+          },
+          "top_followed_1_post": {
+            "creators": 8,
+            "posts": 8,
+            "spend_inr": 597000,
+            "views": 2343407,
+            "engagement": 103315
+          },
+          "top_followed_3_posts": {
+            "creators": 7,
+            "posts": 19,
+            "spend_inr": 954250,
+            "views": 2927956,
+            "engagement": 118384
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 17,
+            "spend_inr": 814000,
+            "views": 2209577,
+            "engagement": 43631
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 17,
+            "spend_inr": 814000,
+            "views": 2209577,
+            "engagement": 43631
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 380000,
+            "views": 639781,
+            "engagement": 19840
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 996050,
+            "views": 2952040,
+            "engagement": 82558
+          }
+        }
+      ]
+    },
+    {
+      "budget_inr": 600000,
+      "regime": "A",
+      "pricing_regime": "india_2026_midmarket",
+      "cells_evaluated": 23,
+      "cells_skipped_infeasible": [
+        "2018-10-01/comedy",
+        "2018-10-01/sports",
+        "2019-01-01/comedy",
+        "2019-04-01/comedy",
+        "2019-07-01/comedy"
+      ],
+      "totals": {
+        "milp_lgbm_cqr": {
+          "spend_inr": 12443300,
+          "views": 40752752,
+          "engagement": 657355,
+          "posts": 185,
+          "budget_utilization_pct": 90.17,
+          "er_view": 0.01613,
+          "cpm_inr": 305.34,
+          "cpe_inr": 18.93
+        },
+        "milp_recent_median": {
+          "spend_inr": 12429400,
+          "views": 38201514,
+          "engagement": 608624,
+          "posts": 179,
+          "budget_utilization_pct": 90.07,
+          "er_view": 0.01593,
+          "cpm_inr": 325.36,
+          "cpe_inr": 20.42
+        },
+        "top_followed_1_post": {
+          "spend_inr": 13528000,
+          "views": 17981474,
+          "engagement": 419163,
+          "posts": 46,
+          "budget_utilization_pct": 98.03,
+          "er_view": 0.02331,
+          "cpm_inr": 752.33,
+          "cpe_inr": 32.27
+        },
+        "top_followed_3_posts": {
+          "spend_inr": 13567550,
+          "views": 17996132,
+          "engagement": 419664,
+          "posts": 48,
+          "budget_utilization_pct": 98.32,
+          "er_view": 0.02332,
+          "cpm_inr": 753.91,
+          "cpe_inr": 32.33
+        }
+      },
+      "comparisons": {
+        "milp_lgbm_cqr_vs_top_followed_1_post": {
+          "views": {
+            "pooled_lift_pct": 126.64,
+            "pooled_ci95_low": 5.65,
+            "pooled_ci95_high": 362.39,
+            "median_cell_lift_pct": 137.53,
+            "median_ci95_low": -42.22,
+            "median_ci95_high": 262.63,
+            "win_rate": 0.6522
+          },
+          "engagement": {
+            "pooled_lift_pct": 56.83,
+            "pooled_ci95_low": -16.29,
+            "pooled_ci95_high": 254.45,
+            "median_cell_lift_pct": 205.26,
+            "median_ci95_low": -30.63,
+            "median_ci95_high": 503.52,
+            "win_rate": 0.6957
+          }
+        },
+        "milp_lgbm_cqr_vs_top_followed_3_posts": {
+          "views": {
+            "pooled_lift_pct": 126.45,
+            "pooled_ci95_low": 5.65,
+            "pooled_ci95_high": 362.28,
+            "median_cell_lift_pct": 137.53,
+            "median_ci95_low": -42.22,
+            "median_ci95_high": 262.63,
+            "win_rate": 0.6522
+          },
+          "engagement": {
+            "pooled_lift_pct": 56.64,
+            "pooled_ci95_low": -16.37,
+            "pooled_ci95_high": 251.73,
+            "median_cell_lift_pct": 205.26,
+            "median_ci95_low": -30.63,
+            "median_ci95_high": 503.52,
+            "win_rate": 0.6957
+          }
+        },
+        "milp_lgbm_cqr_vs_milp_recent_median": {
+          "views": {
+            "pooled_lift_pct": 6.68,
+            "pooled_ci95_low": 0.03,
+            "pooled_ci95_high": 22.2,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.2174
+          },
+          "engagement": {
+            "pooled_lift_pct": 8.01,
+            "pooled_ci95_low": -0.05,
+            "pooled_ci95_high": 24.33,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.1739
+          }
+        }
+      },
+      "cells": [
+        {
+          "cutoff": "2018-10-01",
+          "category": "education",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 599400,
+            "views": 791157,
+            "engagement": 43217
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 599400,
+            "views": 791157,
+            "engagement": 43217
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 594500,
+            "views": 878811,
+            "engagement": 5405
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 594500,
+            "views": 878811,
+            "engagement": 5405
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 595650,
+            "views": 10697317,
+            "engagement": 81719
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 595650,
+            "views": 10697317,
+            "engagement": 81719
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 592000,
+            "views": 446482,
+            "engagement": 26770
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 592000,
+            "views": 446482,
+            "engagement": 26770
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "howto_style",
+          "pool_size": 13,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 599700,
+            "views": 795495,
+            "engagement": 18043
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 599700,
+            "views": 795495,
+            "engagement": 18043
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 584500,
+            "views": 283838,
+            "engagement": 5462
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 584500,
+            "views": 283838,
+            "engagement": 5462
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "people_blogs",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 14,
+            "spend_inr": 587850,
+            "views": 8107817,
+            "engagement": 63599
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 14,
+            "spend_inr": 587850,
+            "views": 8107817,
+            "engagement": 63599
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 599000,
+            "views": 2235836,
+            "engagement": 39913
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 599000,
+            "views": 2235836,
+            "engagement": 39913
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 307850,
+            "views": 217388,
+            "engagement": 5233
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 307850,
+            "views": 217388,
+            "engagement": 5233
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 600000,
+            "views": 774653,
+            "engagement": 11643
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 600000,
+            "views": 774653,
+            "engagement": 11643
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "education",
+          "pool_size": 19,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 588150,
+            "views": 839197,
+            "engagement": 26106
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 588150,
+            "views": 839197,
+            "engagement": 26106
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 581000,
+            "views": 29944,
+            "engagement": 866
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 581000,
+            "views": 29944,
+            "engagement": 866
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "entertainment",
+          "pool_size": 44,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 596150,
+            "views": 1804465,
+            "engagement": 68338
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 594950,
+            "views": 687917,
+            "engagement": 27257
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 586500,
+            "views": 8241,
+            "engagement": 180
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 586500,
+            "views": 8241,
+            "engagement": 180
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "howto_style",
+          "pool_size": 16,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 581950,
+            "views": 2073395,
+            "engagement": 47653
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 581950,
+            "views": 2073395,
+            "engagement": 47653
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 600000,
+            "views": 999500,
+            "engagement": 68697
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 600000,
+            "views": 999500,
+            "engagement": 68697
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "people_blogs",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 7,
+            "posts": 17,
+            "spend_inr": 599400,
+            "views": 342128,
+            "engagement": 6812
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 599200,
+            "views": 336761,
+            "engagement": 7280
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 597500,
+            "views": 321896,
+            "engagement": 4980
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 597500,
+            "views": 321896,
+            "engagement": 4980
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "science_technology",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 344800,
+            "views": 6830,
+            "engagement": 123
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 344800,
+            "views": 6830,
+            "engagement": 123
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 565500,
+            "views": 214706,
+            "engagement": 791
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 5,
+            "spend_inr": 597900,
+            "views": 218105,
+            "engagement": 826
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 495400,
+            "views": 3341370,
+            "engagement": 26584
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 495400,
+            "views": 3341370,
+            "engagement": 26584
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 562500,
+            "views": 998513,
+            "engagement": 4404
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 562500,
+            "views": 998513,
+            "engagement": 4404
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "education",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 599900,
+            "views": 448700,
+            "engagement": 15299
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 599900,
+            "views": 448700,
+            "engagement": 15299
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 600000,
+            "views": 19782,
+            "engagement": 602
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 600000,
+            "views": 19782,
+            "engagement": 602
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "entertainment",
+          "pool_size": 43,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 597550,
+            "views": 1179584,
+            "engagement": 52955
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 597550,
+            "views": 1179584,
+            "engagement": 52955
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 589500,
+            "views": 4599621,
+            "engagement": 158402
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 589500,
+            "views": 4599621,
+            "engagement": 158402
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "howto_style",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 592350,
+            "views": 2550654,
+            "engagement": 27779
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 592350,
+            "views": 2550654,
+            "engagement": 27779
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 598000,
+            "views": 1319364,
+            "engagement": 2576
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 598000,
+            "views": 1319364,
+            "engagement": 2576
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 597050,
+            "views": 2759602,
+            "engagement": 67478
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 7,
+            "spend_inr": 599250,
+            "views": 2701723,
+            "engagement": 66680
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 599500,
+            "views": 1161789,
+            "engagement": 19512
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 599500,
+            "views": 1161789,
+            "engagement": 19512
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "science_technology",
+          "pool_size": 9,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 353800,
+            "views": 8126,
+            "engagement": 231
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 353800,
+            "views": 8126,
+            "engagement": 231
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 597000,
+            "views": 1826514,
+            "engagement": 20568
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 597000,
+            "views": 1826514,
+            "engagement": 20568
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 563400,
+            "views": 430788,
+            "engagement": 7062
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 557550,
+            "views": 428544,
+            "engagement": 6895
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 590000,
+            "views": 745601,
+            "engagement": 12590
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 590000,
+            "views": 745601,
+            "engagement": 12590
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "education",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 573150,
+            "views": 107698,
+            "engagement": 3908
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 573150,
+            "views": 107698,
+            "engagement": 3908
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 598500,
+            "views": 240038,
+            "engagement": 3154
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 598500,
+            "views": 240038,
+            "engagement": 3154
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 589600,
+            "views": 1976876,
+            "engagement": 28306
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 580750,
+            "views": 607676,
+            "engagement": 21153
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 586500,
+            "views": 20020,
+            "engagement": 582
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 586500,
+            "views": 20020,
+            "engagement": 582
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "howto_style",
+          "pool_size": 14,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 584350,
+            "views": 163559,
+            "engagement": 3120
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 584350,
+            "views": 163559,
+            "engagement": 3120
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 598500,
+            "views": 10149,
+            "engagement": 151
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 598500,
+            "views": 10149,
+            "engagement": 151
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 598800,
+            "views": 1644430,
+            "engagement": 48965
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 598800,
+            "views": 1644430,
+            "engagement": 48965
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 587000,
+            "views": 304488,
+            "engagement": 17163
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 4,
+            "spend_inr": 594150,
+            "views": 315747,
+            "engagement": 17629
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 360400,
+            "views": 6081,
+            "engagement": 216
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 360400,
+            "views": 6081,
+            "engagement": 216
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 590500,
+            "views": 378144,
+            "engagement": 12194
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 590500,
+            "views": 378144,
+            "engagement": 12194
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 5,
+            "spend_inr": 536650,
+            "views": 460095,
+            "engagement": 14609
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 5,
+            "spend_inr": 536650,
+            "views": 460095,
+            "engagement": 14609
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 530000,
+            "views": 163544,
+            "engagement": 2558
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 530000,
+            "views": 163544,
+            "engagement": 2558
+          }
+        }
+      ]
+    },
+    {
+      "budget_inr": 600000,
+      "regime": "B",
+      "pricing_regime": "india_2026_agency_premium",
+      "cells_evaluated": 23,
+      "cells_skipped_infeasible": [
+        "2018-10-01/comedy",
+        "2018-10-01/sports",
+        "2019-01-01/comedy",
+        "2019-04-01/comedy",
+        "2019-07-01/comedy"
+      ],
+      "totals": {
+        "milp_lgbm_cqr": {
+          "spend_inr": 12364300,
+          "views": 38147233,
+          "engagement": 556780,
+          "posts": 179,
+          "budget_utilization_pct": 89.6,
+          "er_view": 0.0146,
+          "cpm_inr": 324.12,
+          "cpe_inr": 22.21
+        },
+        "milp_recent_median": {
+          "spend_inr": 12342300,
+          "views": 38403359,
+          "engagement": 572867,
+          "posts": 185,
+          "budget_utilization_pct": 89.44,
+          "er_view": 0.01492,
+          "cpm_inr": 321.39,
+          "cpe_inr": 21.54
+        },
+        "top_followed_1_post": {
+          "spend_inr": 13180000,
+          "views": 15355578,
+          "engagement": 273140,
+          "posts": 61,
+          "budget_utilization_pct": 95.51,
+          "er_view": 0.01779,
+          "cpm_inr": 858.32,
+          "cpe_inr": 48.25
+        },
+        "top_followed_3_posts": {
+          "spend_inr": 13458700,
+          "views": 17485106,
+          "engagement": 305748,
+          "posts": 63,
+          "budget_utilization_pct": 97.53,
+          "er_view": 0.01749,
+          "cpm_inr": 769.72,
+          "cpe_inr": 44.02
+        }
+      },
+      "comparisons": {
+        "milp_lgbm_cqr_vs_top_followed_1_post": {
+          "views": {
+            "pooled_lift_pct": 148.43,
+            "pooled_ci95_low": -21.37,
+            "pooled_ci95_high": 778.35,
+            "median_cell_lift_pct": 258.07,
+            "median_ci95_low": -13.87,
+            "median_ci95_high": 776.42,
+            "win_rate": 0.6957
+          },
+          "engagement": {
+            "pooled_lift_pct": 103.84,
+            "pooled_ci95_low": -2.08,
+            "pooled_ci95_high": 389.65,
+            "median_cell_lift_pct": 215.28,
+            "median_ci95_low": -2.08,
+            "median_ci95_high": 513.66,
+            "win_rate": 0.6957
+          }
+        },
+        "milp_lgbm_cqr_vs_top_followed_3_posts": {
+          "views": {
+            "pooled_lift_pct": 118.17,
+            "pooled_ci95_low": -21.45,
+            "pooled_ci95_high": 525.41,
+            "median_cell_lift_pct": 235.93,
+            "median_ci95_low": -13.68,
+            "median_ci95_high": 544.91,
+            "win_rate": 0.6957
+          },
+          "engagement": {
+            "pooled_lift_pct": 82.1,
+            "pooled_ci95_low": -8.01,
+            "pooled_ci95_high": 303.48,
+            "median_cell_lift_pct": 215.28,
+            "median_ci95_low": -2.08,
+            "median_ci95_high": 447.75,
+            "win_rate": 0.6957
+          }
+        },
+        "milp_lgbm_cqr_vs_milp_recent_median": {
+          "views": {
+            "pooled_lift_pct": -0.67,
+            "pooled_ci95_low": -3.82,
+            "pooled_ci95_high": 1.41,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.0435
+          },
+          "engagement": {
+            "pooled_lift_pct": -2.81,
+            "pooled_ci95_low": -11.13,
+            "pooled_ci95_high": 2.53,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.087
+          }
+        }
+      },
+      "cells": [
+        {
+          "cutoff": "2018-10-01",
+          "category": "education",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 587150,
+            "views": 523963,
+            "engagement": 29602
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 587150,
+            "views": 523963,
+            "engagement": 29602
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 587000,
+            "views": 108674,
+            "engagement": 4698
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 587000,
+            "views": 108674,
+            "engagement": 4698
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 594350,
+            "views": 10673583,
+            "engagement": 80903
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 594350,
+            "views": 10673583,
+            "engagement": 80903
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 592500,
+            "views": 279374,
+            "engagement": 9168
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 592500,
+            "views": 279374,
+            "engagement": 9168
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "howto_style",
+          "pool_size": 13,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 547300,
+            "views": 324084,
+            "engagement": 6477
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 547300,
+            "views": 324084,
+            "engagement": 6477
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 574500,
+            "views": 201402,
+            "engagement": 4439
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 574500,
+            "views": 201402,
+            "engagement": 4439
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "people_blogs",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 14,
+            "spend_inr": 564950,
+            "views": 8103808,
+            "engagement": 63416
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 14,
+            "spend_inr": 564950,
+            "views": 8103808,
+            "engagement": 63416
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 587000,
+            "views": 288900,
+            "engagement": 7971
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 598400,
+            "views": 1988057,
+            "engagement": 34902
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 324050,
+            "views": 217388,
+            "engagement": 5233
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 324050,
+            "views": 217388,
+            "engagement": 5233
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 597000,
+            "views": 652897,
+            "engagement": 5344
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 597000,
+            "views": 652897,
+            "engagement": 5344
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "education",
+          "pool_size": 19,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 581450,
+            "views": 833294,
+            "engagement": 25793
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 581450,
+            "views": 833294,
+            "engagement": 25793
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 595500,
+            "views": 272270,
+            "engagement": 13321
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 595500,
+            "views": 272270,
+            "engagement": 13321
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "entertainment",
+          "pool_size": 44,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 595400,
+            "views": 1801949,
+            "engagement": 68155
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 595400,
+            "views": 1801949,
+            "engagement": 68155
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 596500,
+            "views": 503235,
+            "engagement": 12829
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 596500,
+            "views": 503235,
+            "engagement": 12829
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "howto_style",
+          "pool_size": 16,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 569000,
+            "views": 2013666,
+            "engagement": 46418
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 599500,
+            "views": 1764236,
+            "engagement": 40002
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 591500,
+            "views": 63901,
+            "engagement": 2468
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 591500,
+            "views": 63901,
+            "engagement": 2468
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "people_blogs",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 15,
+            "spend_inr": 599400,
+            "views": 290659,
+            "engagement": 8465
+          },
+          "milp_recent_median": {
+            "creators": 7,
+            "posts": 19,
+            "spend_inr": 562200,
+            "views": 414854,
+            "engagement": 10388
+          },
+          "top_followed_1_post": {
+            "creators": 5,
+            "posts": 5,
+            "spend_inr": 598000,
+            "views": 27608,
+            "engagement": 1261
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 5,
+            "spend_inr": 598000,
+            "views": 27608,
+            "engagement": 1261
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "science_technology",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 360050,
+            "views": 6830,
+            "engagement": 123
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 360050,
+            "views": 6830,
+            "engagement": 123
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 594500,
+            "views": 213056,
+            "engagement": 757
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 594500,
+            "views": 213056,
+            "engagement": 757
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 544850,
+            "views": 3341370,
+            "engagement": 26584
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 544850,
+            "views": 3341370,
+            "engagement": 26584
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 429000,
+            "views": 381250,
+            "engagement": 11507
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 3,
+            "spend_inr": 548650,
+            "views": 1017986,
+            "engagement": 23573
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "education",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 548800,
+            "views": 73113,
+            "engagement": 2249
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 548800,
+            "views": 73113,
+            "engagement": 2249
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 576500,
+            "views": 434433,
+            "engagement": 17114
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 576500,
+            "views": 434433,
+            "engagement": 17114
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "entertainment",
+          "pool_size": 43,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 597600,
+            "views": 719424,
+            "engagement": 31579
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 7,
+            "spend_inr": 594950,
+            "views": 973664,
+            "engagement": 51490
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 593000,
+            "views": 7809255,
+            "engagement": 76274
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 593000,
+            "views": 7809255,
+            "engagement": 76274
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "howto_style",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 9,
+            "spend_inr": 574550,
+            "views": 2547661,
+            "engagement": 27755
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 9,
+            "spend_inr": 574550,
+            "views": 2547661,
+            "engagement": 27755
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 595000,
+            "views": 1383107,
+            "engagement": 4522
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 595000,
+            "views": 1383107,
+            "engagement": 4522
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 11,
+            "spend_inr": 598700,
+            "views": 1349998,
+            "engagement": 38533
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 11,
+            "spend_inr": 598700,
+            "views": 1349998,
+            "engagement": 38533
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 595000,
+            "views": 31297,
+            "engagement": 979
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 595000,
+            "views": 31297,
+            "engagement": 979
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "science_technology",
+          "pool_size": 9,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 370000,
+            "views": 8126,
+            "engagement": 231
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 370000,
+            "views": 8126,
+            "engagement": 231
+          },
+          "top_followed_1_post": {
+            "creators": 5,
+            "posts": 5,
+            "spend_inr": 598000,
+            "views": 130057,
+            "engagement": 6832
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 4,
+            "spend_inr": 595000,
+            "views": 58520,
+            "engagement": 5421
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 5,
+            "spend_inr": 549600,
+            "views": 287974,
+            "engagement": 5562
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 5,
+            "spend_inr": 533450,
+            "views": 412245,
+            "engagement": 6298
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 467000,
+            "views": 334334,
+            "engagement": 5802
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 3,
+            "spend_inr": 576150,
+            "views": 333609,
+            "engagement": 8303
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "education",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 5,
+            "spend_inr": 545500,
+            "views": 59483,
+            "engagement": 1629
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 5,
+            "spend_inr": 545500,
+            "views": 59483,
+            "engagement": 1629
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 571500,
+            "views": 17706,
+            "engagement": 516
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 571500,
+            "views": 17706,
+            "engagement": 516
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 595750,
+            "views": 2051852,
+            "engagement": 20722
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 8,
+            "spend_inr": 595750,
+            "views": 2051852,
+            "engagement": 20722
+          },
+          "top_followed_1_post": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 584500,
+            "views": 216090,
+            "engagement": 6434
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 1,
+            "spend_inr": 584500,
+            "views": 216090,
+            "engagement": 6434
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "howto_style",
+          "pool_size": 14,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 580250,
+            "views": 157635,
+            "engagement": 3039
+          },
+          "milp_recent_median": {
+            "creators": 4,
+            "posts": 7,
+            "spend_inr": 580250,
+            "views": 157635,
+            "engagement": 3039
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 589500,
+            "views": 24442,
+            "engagement": 554
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 589500,
+            "views": 24442,
+            "engagement": 554
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 4,
+            "posts": 8,
+            "spend_inr": 594150,
+            "views": 1549872,
+            "engagement": 44160
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 597650,
+            "views": 1552722,
+            "engagement": 44093
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 588500,
+            "views": 20006,
+            "engagement": 628
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 4,
+            "spend_inr": 595900,
+            "views": 31265,
+            "engagement": 1094
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 377150,
+            "views": 6081,
+            "engagement": 216
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 377150,
+            "views": 6081,
+            "engagement": 216
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 562500,
+            "views": 1634957,
+            "engagement": 66802
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 5,
+            "spend_inr": 594000,
+            "views": 1636367,
+            "engagement": 66836
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 564300,
+            "views": 1205420,
+            "engagement": 19936
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 564300,
+            "views": 1205420,
+            "engagement": 19936
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 516000,
+            "views": 327327,
+            "engagement": 12920
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 3,
+            "spend_inr": 518600,
+            "views": 180555,
+            "engagement": 4941
+          }
+        }
+      ]
+    },
+    {
+      "budget_inr": 600000,
+      "regime": "C",
+      "pricing_regime": "india_2026_view_linear",
+      "cells_evaluated": 27,
+      "cells_skipped_infeasible": [
+        "2019-04-01/comedy"
+      ],
+      "totals": {
+        "milp_lgbm_cqr": {
+          "spend_inr": 13421200,
+          "views": 54678933,
+          "engagement": 1329109,
+          "posts": 460,
+          "budget_utilization_pct": 82.85,
+          "er_view": 0.02431,
+          "cpm_inr": 245.45,
+          "cpe_inr": 10.1
+        },
+        "milp_recent_median": {
+          "spend_inr": 13459900,
+          "views": 51413013,
+          "engagement": 1409395,
+          "posts": 430,
+          "budget_utilization_pct": 83.09,
+          "er_view": 0.02741,
+          "cpm_inr": 261.8,
+          "cpe_inr": 9.55
+        },
+        "top_followed_1_post": {
+          "spend_inr": 13271000,
+          "views": 42636598,
+          "engagement": 1122035,
+          "posts": 222,
+          "budget_utilization_pct": 81.92,
+          "er_view": 0.02632,
+          "cpm_inr": 311.26,
+          "cpe_inr": 11.83
+        },
+        "top_followed_3_posts": {
+          "spend_inr": 15560000,
+          "views": 79278260,
+          "engagement": 1787553,
+          "posts": 334,
+          "budget_utilization_pct": 96.05,
+          "er_view": 0.02255,
+          "cpm_inr": 196.27,
+          "cpe_inr": 8.7
+        }
+      },
+      "comparisons": {
+        "milp_lgbm_cqr_vs_top_followed_1_post": {
+          "views": {
+            "pooled_lift_pct": 28.24,
+            "pooled_ci95_low": -4.92,
+            "pooled_ci95_high": 75.74,
+            "median_cell_lift_pct": 27.17,
+            "median_ci95_low": 6.34,
+            "median_ci95_high": 165.23,
+            "win_rate": 0.7778
+          },
+          "engagement": {
+            "pooled_lift_pct": 18.46,
+            "pooled_ci95_low": -18.77,
+            "pooled_ci95_high": 80.91,
+            "median_cell_lift_pct": 51.32,
+            "median_ci95_low": 10.21,
+            "median_ci95_high": 98.87,
+            "win_rate": 0.7778
+          }
+        },
+        "milp_lgbm_cqr_vs_top_followed_3_posts": {
+          "views": {
+            "pooled_lift_pct": -31.03,
+            "pooled_ci95_low": -60.18,
+            "pooled_ci95_high": 25.3,
+            "median_cell_lift_pct": -3.91,
+            "median_ci95_low": -28.57,
+            "median_ci95_high": 55.53,
+            "win_rate": 0.4444
+          },
+          "engagement": {
+            "pooled_lift_pct": -25.65,
+            "pooled_ci95_low": -54.61,
+            "pooled_ci95_high": 28.62,
+            "median_cell_lift_pct": 6.31,
+            "median_ci95_low": -43.02,
+            "median_ci95_high": 57.24,
+            "win_rate": 0.5185
+          }
+        },
+        "milp_lgbm_cqr_vs_milp_recent_median": {
+          "views": {
+            "pooled_lift_pct": 6.35,
+            "pooled_ci95_low": -4.88,
+            "pooled_ci95_high": 21.96,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.2222
+          },
+          "engagement": {
+            "pooled_lift_pct": -5.7,
+            "pooled_ci95_low": -20.28,
+            "pooled_ci95_high": 7.08,
+            "median_cell_lift_pct": 0.0,
+            "median_ci95_low": 0.0,
+            "median_ci95_high": 0.0,
+            "win_rate": 0.1852
+          }
+        }
+      },
+      "cells": [
+        {
+          "cutoff": "2018-10-01",
+          "category": "comedy",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 482500,
+            "views": 226331,
+            "engagement": 4403
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 482500,
+            "views": 226331,
+            "engagement": 4403
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 482500,
+            "views": 226331,
+            "engagement": 4403
+          },
+          "top_followed_3_posts": {
+            "creators": 1,
+            "posts": 3,
+            "spend_inr": 446900,
+            "views": 400606,
+            "engagement": 7728
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "education",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 8,
+            "posts": 13,
+            "spend_inr": 599550,
+            "views": 2158989,
+            "engagement": 62451
+          },
+          "milp_recent_median": {
+            "creators": 8,
+            "posts": 12,
+            "spend_inr": 598800,
+            "views": 2154928,
+            "engagement": 62664
+          },
+          "top_followed_1_post": {
+            "creators": 12,
+            "posts": 12,
+            "spend_inr": 515000,
+            "views": 2060527,
+            "engagement": 58037
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 9,
+            "spend_inr": 598500,
+            "views": 2195327,
+            "engagement": 57229
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 18,
+            "spend_inr": 599550,
+            "views": 2821719,
+            "engagement": 72701
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 14,
+            "spend_inr": 599650,
+            "views": 1265144,
+            "engagement": 44775
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 598500,
+            "views": 2772736,
+            "engagement": 47077
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 599150,
+            "views": 2466757,
+            "engagement": 25514
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "howto_style",
+          "pool_size": 13,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 429150,
+            "views": 2495665,
+            "engagement": 46404
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 429150,
+            "views": 2495665,
+            "engagement": 46404
+          },
+          "top_followed_1_post": {
+            "creators": 12,
+            "posts": 12,
+            "spend_inr": 529000,
+            "views": 959235,
+            "engagement": 23117
+          },
+          "top_followed_3_posts": {
+            "creators": 7,
+            "posts": 18,
+            "spend_inr": 599200,
+            "views": 2191251,
+            "engagement": 38660
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "people_blogs",
+          "pool_size": 18,
+          "milp_lgbm_cqr": {
+            "creators": 8,
+            "posts": 22,
+            "spend_inr": 552350,
+            "views": 4368466,
+            "engagement": 54027
+          },
+          "milp_recent_median": {
+            "creators": 8,
+            "posts": 22,
+            "spend_inr": 552350,
+            "views": 4368466,
+            "engagement": 54027
+          },
+          "top_followed_1_post": {
+            "creators": 14,
+            "posts": 14,
+            "spend_inr": 487000,
+            "views": 3056191,
+            "engagement": 49156
+          },
+          "top_followed_3_posts": {
+            "creators": 12,
+            "posts": 36,
+            "spend_inr": 598250,
+            "views": 5478101,
+            "engagement": 159457
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 510800,
+            "views": 2411779,
+            "engagement": 42317
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 510800,
+            "views": 2411779,
+            "engagement": 42317
+          },
+          "top_followed_1_post": {
+            "creators": 8,
+            "posts": 8,
+            "spend_inr": 321000,
+            "views": 1150080,
+            "engagement": 23012
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 15,
+            "spend_inr": 589950,
+            "views": 1404101,
+            "engagement": 39806
+          }
+        },
+        {
+          "cutoff": "2018-10-01",
+          "category": "sports",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 377650,
+            "views": 676774,
+            "engagement": 10403
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 377650,
+            "views": 676774,
+            "engagement": 10403
+          },
+          "top_followed_1_post": {
+            "creators": 6,
+            "posts": 6,
+            "spend_inr": 343000,
+            "views": 532168,
+            "engagement": 9101
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 10,
+            "spend_inr": 593450,
+            "views": 914956,
+            "engagement": 26688
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "comedy",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 396500,
+            "views": 1554427,
+            "engagement": 38594
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 396500,
+            "views": 1554427,
+            "engagement": 38594
+          },
+          "top_followed_1_post": {
+            "creators": 3,
+            "posts": 3,
+            "spend_inr": 249500,
+            "views": 572582,
+            "engagement": 13497
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 8,
+            "spend_inr": 545450,
+            "views": 1721357,
+            "engagement": 42919
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "education",
+          "pool_size": 19,
+          "milp_lgbm_cqr": {
+            "creators": 9,
+            "posts": 12,
+            "spend_inr": 598150,
+            "views": 2941068,
+            "engagement": 74131
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 8,
+            "spend_inr": 598900,
+            "views": 4056058,
+            "engagement": 179669
+          },
+          "top_followed_1_post": {
+            "creators": 10,
+            "posts": 10,
+            "spend_inr": 590000,
+            "views": 766940,
+            "engagement": 18763
+          },
+          "top_followed_3_posts": {
+            "creators": 4,
+            "posts": 6,
+            "spend_inr": 599350,
+            "views": 830330,
+            "engagement": 17263
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "entertainment",
+          "pool_size": 44,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 20,
+            "spend_inr": 598950,
+            "views": 1537303,
+            "engagement": 62693
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 18,
+            "spend_inr": 599850,
+            "views": 2133101,
+            "engagement": 72993
+          },
+          "top_followed_1_post": {
+            "creators": 9,
+            "posts": 9,
+            "spend_inr": 600000,
+            "views": 1332827,
+            "engagement": 35105
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 599900,
+            "views": 1202372,
+            "engagement": 29815
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "howto_style",
+          "pool_size": 16,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 563800,
+            "views": 3509221,
+            "engagement": 82894
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 595400,
+            "views": 3549305,
+            "engagement": 82740
+          },
+          "top_followed_1_post": {
+            "creators": 12,
+            "posts": 12,
+            "spend_inr": 588500,
+            "views": 1323098,
+            "engagement": 75214
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 10,
+            "spend_inr": 598750,
+            "views": 952512,
+            "engagement": 65158
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "people_blogs",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 9,
+            "posts": 26,
+            "spend_inr": 387150,
+            "views": 1145768,
+            "engagement": 14531
+          },
+          "milp_recent_median": {
+            "creators": 9,
+            "posts": 26,
+            "spend_inr": 387150,
+            "views": 1145768,
+            "engagement": 14531
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 600000,
+            "views": 308461,
+            "engagement": 4682
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 4,
+            "spend_inr": 599000,
+            "views": 304594,
+            "engagement": 4492
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "science_technology",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 14,
+            "spend_inr": 291000,
+            "views": 1149109,
+            "engagement": 19649
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 14,
+            "spend_inr": 291000,
+            "views": 1149109,
+            "engagement": 19649
+          },
+          "top_followed_1_post": {
+            "creators": 6,
+            "posts": 6,
+            "spend_inr": 192000,
+            "views": 975684,
+            "engagement": 32895
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 18,
+            "spend_inr": 528050,
+            "views": 2080454,
+            "engagement": 70653
+          }
+        },
+        {
+          "cutoff": "2019-01-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 589900,
+            "views": 5205617,
+            "engagement": 52843
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 9,
+            "spend_inr": 593050,
+            "views": 2376592,
+            "engagement": 37232
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 397000,
+            "views": 1798015,
+            "engagement": 26571
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 12,
+            "spend_inr": 591000,
+            "views": 2464479,
+            "engagement": 33606
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "education",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 7,
+            "posts": 15,
+            "spend_inr": 598900,
+            "views": 3476952,
+            "engagement": 180149
+          },
+          "milp_recent_median": {
+            "creators": 7,
+            "posts": 9,
+            "spend_inr": 599750,
+            "views": 4022895,
+            "engagement": 198936
+          },
+          "top_followed_1_post": {
+            "creators": 5,
+            "posts": 5,
+            "spend_inr": 599000,
+            "views": 5686301,
+            "engagement": 28175
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 5,
+            "spend_inr": 599000,
+            "views": 5686301,
+            "engagement": 28175
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "entertainment",
+          "pool_size": 43,
+          "milp_lgbm_cqr": {
+            "creators": 9,
+            "posts": 13,
+            "spend_inr": 599050,
+            "views": 2630253,
+            "engagement": 71397
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 10,
+            "spend_inr": 600000,
+            "views": 2232510,
+            "engagement": 72532
+          },
+          "top_followed_1_post": {
+            "creators": 16,
+            "posts": 16,
+            "spend_inr": 598500,
+            "views": 2100010,
+            "engagement": 55429
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 16,
+            "spend_inr": 598800,
+            "views": 1691130,
+            "engagement": 35490
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "howto_style",
+          "pool_size": 17,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 364600,
+            "views": 2094787,
+            "engagement": 53958
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 364600,
+            "views": 2094787,
+            "engagement": 53958
+          },
+          "top_followed_1_post": {
+            "creators": 12,
+            "posts": 12,
+            "spend_inr": 599500,
+            "views": 658527,
+            "engagement": 15024
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 10,
+            "spend_inr": 598250,
+            "views": 584002,
+            "engagement": 11197
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 28,
+            "spend_inr": 381550,
+            "views": 1085955,
+            "engagement": 37823
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 28,
+            "spend_inr": 381550,
+            "views": 1085955,
+            "engagement": 37823
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 599500,
+            "views": 4303026,
+            "engagement": 161612
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 599500,
+            "views": 4303026,
+            "engagement": 161612
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "science_technology",
+          "pool_size": 9,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 15,
+            "spend_inr": 573500,
+            "views": 2643684,
+            "engagement": 53434
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 15,
+            "spend_inr": 573500,
+            "views": 2643684,
+            "engagement": 53434
+          },
+          "top_followed_1_post": {
+            "creators": 9,
+            "posts": 9,
+            "spend_inr": 455000,
+            "views": 2486002,
+            "engagement": 47366
+          },
+          "top_followed_3_posts": {
+            "creators": 8,
+            "posts": 21,
+            "spend_inr": 591850,
+            "views": 26786347,
+            "engagement": 443313
+          }
+        },
+        {
+          "cutoff": "2019-04-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 14,
+            "spend_inr": 595050,
+            "views": 1801909,
+            "engagement": 34483
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 13,
+            "spend_inr": 595950,
+            "views": 1324540,
+            "engagement": 29285
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 450000,
+            "views": 1520939,
+            "engagement": 29140
+          },
+          "top_followed_3_posts": {
+            "creators": 6,
+            "posts": 13,
+            "spend_inr": 595150,
+            "views": 2350207,
+            "engagement": 44188
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "comedy",
+          "pool_size": 6,
+          "milp_lgbm_cqr": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 397650,
+            "views": 740368,
+            "engagement": 19753
+          },
+          "milp_recent_median": {
+            "creators": 3,
+            "posts": 6,
+            "spend_inr": 397650,
+            "views": 740368,
+            "engagement": 19753
+          },
+          "top_followed_1_post": {
+            "creators": 2,
+            "posts": 2,
+            "spend_inr": 587500,
+            "views": 1397280,
+            "engagement": 72156
+          },
+          "top_followed_3_posts": {
+            "creators": 3,
+            "posts": 7,
+            "spend_inr": 578900,
+            "views": 1036489,
+            "engagement": 31249
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "education",
+          "pool_size": 21,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 9,
+            "spend_inr": 598350,
+            "views": 1146547,
+            "engagement": 42271
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 6,
+            "spend_inr": 599050,
+            "views": 706588,
+            "engagement": 31675
+          },
+          "top_followed_1_post": {
+            "creators": 8,
+            "posts": 8,
+            "spend_inr": 598000,
+            "views": 472949,
+            "engagement": 10193
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 6,
+            "spend_inr": 599650,
+            "views": 486063,
+            "engagement": 10278
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "entertainment",
+          "pool_size": 41,
+          "milp_lgbm_cqr": {
+            "creators": 9,
+            "posts": 16,
+            "spend_inr": 599850,
+            "views": 1018323,
+            "engagement": 46619
+          },
+          "milp_recent_median": {
+            "creators": 8,
+            "posts": 11,
+            "spend_inr": 599400,
+            "views": 1160320,
+            "engagement": 50417
+          },
+          "top_followed_1_post": {
+            "creators": 19,
+            "posts": 19,
+            "spend_inr": 599500,
+            "views": 2505167,
+            "engagement": 118628
+          },
+          "top_followed_3_posts": {
+            "creators": 7,
+            "posts": 17,
+            "spend_inr": 598550,
+            "views": 3896975,
+            "engagement": 136290
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "howto_style",
+          "pool_size": 14,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 272300,
+            "views": 1271774,
+            "engagement": 37749
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 30,
+            "spend_inr": 272300,
+            "views": 1271774,
+            "engagement": 37749
+          },
+          "top_followed_1_post": {
+            "creators": 13,
+            "posts": 13,
+            "spend_inr": 115000,
+            "views": 165028,
+            "engagement": 4756
+          },
+          "top_followed_3_posts": {
+            "creators": 13,
+            "posts": 39,
+            "spend_inr": 316350,
+            "views": 1323457,
+            "engagement": 39940
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "people_blogs",
+          "pool_size": 20,
+          "milp_lgbm_cqr": {
+            "creators": 10,
+            "posts": 28,
+            "spend_inr": 582400,
+            "views": 2000941,
+            "engagement": 54130
+          },
+          "milp_recent_median": {
+            "creators": 10,
+            "posts": 28,
+            "spend_inr": 582400,
+            "views": 2000941,
+            "engagement": 54130
+          },
+          "top_followed_1_post": {
+            "creators": 4,
+            "posts": 4,
+            "spend_inr": 599500,
+            "views": 523306,
+            "engagement": 35771
+          },
+          "top_followed_3_posts": {
+            "creators": 2,
+            "posts": 4,
+            "spend_inr": 599000,
+            "views": 525968,
+            "engagement": 35694
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "science_technology",
+          "pool_size": 8,
+          "milp_lgbm_cqr": {
+            "creators": 5,
+            "posts": 14,
+            "spend_inr": 401350,
+            "views": 583608,
+            "engagement": 23134
+          },
+          "milp_recent_median": {
+            "creators": 5,
+            "posts": 14,
+            "spend_inr": 401350,
+            "views": 583608,
+            "engagement": 23134
+          },
+          "top_followed_1_post": {
+            "creators": 8,
+            "posts": 8,
+            "spend_inr": 597000,
+            "views": 2343407,
+            "engagement": 103315
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 13,
+            "spend_inr": 599450,
+            "views": 2458146,
+            "engagement": 101459
+          }
+        },
+        {
+          "cutoff": "2019-07-01",
+          "category": "sports",
+          "pool_size": 7,
+          "milp_lgbm_cqr": {
+            "creators": 6,
+            "posts": 14,
+            "spend_inr": 479650,
+            "views": 1981596,
+            "engagement": 36168
+          },
+          "milp_recent_median": {
+            "creators": 6,
+            "posts": 14,
+            "spend_inr": 479650,
+            "views": 1981596,
+            "engagement": 36168
+          },
+          "top_followed_1_post": {
+            "creators": 7,
+            "posts": 7,
+            "spend_inr": 380000,
+            "views": 639781,
+            "engagement": 19840
+          },
+          "top_followed_3_posts": {
+            "creators": 5,
+            "posts": 12,
+            "spend_inr": 598650,
+            "views": 3542952,
+            "engagement": 89680
+          }
+        }
+      ]
+    }
+  ],
+  "sensitivity_all_cells": {
+    "min_creators": 1,
+    "scenarios": [
+      {
+        "budget_inr": 1000000,
+        "regime": "A",
+        "pricing_regime": "india_2026_midmarket",
+        "cells_evaluated": 28,
+        "cells_skipped_infeasible": [],
+        "totals": {
+          "milp_lgbm_cqr": {
+            "spend_inr": 23308500,
+            "views": 104891495,
+            "engagement": 1413291,
+            "posts": 244,
+            "budget_utilization_pct": 83.24,
+            "er_view": 0.01347,
+            "cpm_inr": 222.22,
+            "cpe_inr": 16.49
+          },
+          "milp_recent_median": {
+            "spend_inr": 23224300,
+            "views": 101264183,
+            "engagement": 1393261,
+            "posts": 241,
+            "budget_utilization_pct": 82.94,
+            "er_view": 0.01376,
+            "cpm_inr": 229.34,
+            "cpe_inr": 16.67
+          },
+          "top_followed_1_post": {
+            "spend_inr": 27347000,
+            "views": 50414268,
+            "engagement": 1138173,
+            "posts": 70,
+            "budget_utilization_pct": 97.67,
+            "er_view": 0.02258,
+            "cpm_inr": 542.45,
+            "cpe_inr": 24.03
+          },
+          "top_followed_3_posts": {
+            "spend_inr": 27409900,
+            "views": 53301112,
+            "engagement": 1282214,
+            "posts": 70,
+            "budget_utilization_pct": 97.89,
+            "er_view": 0.02406,
+            "cpm_inr": 514.25,
+            "cpe_inr": 21.38
+          }
+        },
+        "comparisons": {
+          "milp_lgbm_cqr_vs_top_followed_1_post": {
+            "views": {
+              "pooled_lift_pct": 108.06,
+              "pooled_ci95_low": -40.11,
+              "pooled_ci95_high": 535.2,
+              "median_cell_lift_pct": 172.67,
+              "median_ci95_low": -77.38,
+              "median_ci95_high": 230.14,
+              "win_rate": 0.6429
+            },
+            "engagement": {
+              "pooled_lift_pct": 24.17,
+              "pooled_ci95_low": -54.54,
+              "pooled_ci95_high": 251.6,
+              "median_cell_lift_pct": 142.35,
+              "median_ci95_low": -39.06,
+              "median_ci95_high": 572.81,
+              "win_rate": 0.6071
+            }
+          },
+          "milp_lgbm_cqr_vs_top_followed_3_posts": {
+            "views": {
+              "pooled_lift_pct": 96.79,
+              "pooled_ci95_low": -42.26,
+              "pooled_ci95_high": 470.24,
+              "median_cell_lift_pct": 130.8,
+              "median_ci95_low": -78.33,
+              "median_ci95_high": 219.5,
+              "win_rate": 0.6071
+            },
+            "engagement": {
+              "pooled_lift_pct": 10.22,
+              "pooled_ci95_low": -58.68,
+              "pooled_ci95_high": 199.64,
+              "median_cell_lift_pct": 112.7,
+              "median_ci95_low": -50.91,
+              "median_ci95_high": 565.03,
+              "win_rate": 0.5714
+            }
+          },
+          "milp_lgbm_cqr_vs_milp_recent_median": {
+            "views": {
+              "pooled_lift_pct": 3.58,
+              "pooled_ci95_low": 0.31,
+              "pooled_ci95_high": 13.75,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.25
+            },
+            "engagement": {
+              "pooled_lift_pct": 1.44,
+              "pooled_ci95_low": -3.16,
+              "pooled_ci95_high": 6.72,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.25
+            }
+          }
+        }
+      },
+      {
+        "budget_inr": 1000000,
+        "regime": "B",
+        "pricing_regime": "india_2026_agency_premium",
+        "cells_evaluated": 28,
+        "cells_skipped_infeasible": [],
+        "totals": {
+          "milp_lgbm_cqr": {
+            "spend_inr": 22314500,
+            "views": 81048320,
+            "engagement": 863105,
+            "posts": 237,
+            "budget_utilization_pct": 79.69,
+            "er_view": 0.01065,
+            "cpm_inr": 275.32,
+            "cpe_inr": 25.85
+          },
+          "milp_recent_median": {
+            "spend_inr": 22328550,
+            "views": 79367277,
+            "engagement": 887305,
+            "posts": 231,
+            "budget_utilization_pct": 79.74,
+            "er_view": 0.01118,
+            "cpm_inr": 281.33,
+            "cpe_inr": 25.16
+          },
+          "top_followed_1_post": {
+            "spend_inr": 27080500,
+            "views": 33250287,
+            "engagement": 776658,
+            "posts": 73,
+            "budget_utilization_pct": 96.72,
+            "er_view": 0.02336,
+            "cpm_inr": 814.44,
+            "cpe_inr": 34.87
+          },
+          "top_followed_3_posts": {
+            "spend_inr": 27287400,
+            "views": 33362165,
+            "engagement": 769786,
+            "posts": 74,
+            "budget_utilization_pct": 97.45,
+            "er_view": 0.02307,
+            "cpm_inr": 817.91,
+            "cpe_inr": 35.45
+          }
+        },
+        "comparisons": {
+          "milp_lgbm_cqr_vs_top_followed_1_post": {
+            "views": {
+              "pooled_lift_pct": 143.75,
+              "pooled_ci95_low": 2.98,
+              "pooled_ci95_high": 468.64,
+              "median_cell_lift_pct": 34.73,
+              "median_ci95_low": -42.61,
+              "median_ci95_high": 214.68,
+              "win_rate": 0.5357
+            },
+            "engagement": {
+              "pooled_lift_pct": 11.13,
+              "pooled_ci95_low": -42.51,
+              "pooled_ci95_high": 124.04,
+              "median_cell_lift_pct": 33.27,
+              "median_ci95_low": -37.72,
+              "median_ci95_high": 131.22,
+              "win_rate": 0.5714
+            }
+          },
+          "milp_lgbm_cqr_vs_top_followed_3_posts": {
+            "views": {
+              "pooled_lift_pct": 142.93,
+              "pooled_ci95_low": 3.15,
+              "pooled_ci95_high": 469.69,
+              "median_cell_lift_pct": 34.73,
+              "median_ci95_low": -46.4,
+              "median_ci95_high": 213.63,
+              "win_rate": 0.5357
+            },
+            "engagement": {
+              "pooled_lift_pct": 12.12,
+              "pooled_ci95_low": -42.21,
+              "pooled_ci95_high": 125.36,
+              "median_cell_lift_pct": 35.56,
+              "median_ci95_low": -37.72,
+              "median_ci95_high": 131.22,
+              "win_rate": 0.6071
+            }
+          },
+          "milp_lgbm_cqr_vs_milp_recent_median": {
+            "views": {
+              "pooled_lift_pct": 2.12,
+              "pooled_ci95_low": -0.11,
+              "pooled_ci95_high": 10.26,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.1429
+            },
+            "engagement": {
+              "pooled_lift_pct": -2.73,
+              "pooled_ci95_low": -9.13,
+              "pooled_ci95_high": 3.06,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.1071
+            }
+          }
+        }
+      },
+      {
+        "budget_inr": 1000000,
+        "regime": "C",
+        "pricing_regime": "india_2026_view_linear",
+        "cells_evaluated": 28,
+        "cells_skipped_infeasible": [],
+        "totals": {
+          "milp_lgbm_cqr": {
+            "spend_inr": 20775100,
+            "views": 77721210,
+            "engagement": 2114827,
+            "posts": 478,
+            "budget_utilization_pct": 74.2,
+            "er_view": 0.02721,
+            "cpm_inr": 267.3,
+            "cpe_inr": 9.82
+          },
+          "milp_recent_median": {
+            "spend_inr": 20774850,
+            "views": 74618316,
+            "engagement": 2041931,
+            "posts": 455,
+            "budget_utilization_pct": 74.2,
+            "er_view": 0.02737,
+            "cpm_inr": 278.41,
+            "cpe_inr": 10.17
+          },
+          "top_followed_1_post": {
+            "spend_inr": 20690500,
+            "views": 67585760,
+            "engagement": 1445899,
+            "posts": 237,
+            "budget_utilization_pct": 73.89,
+            "er_view": 0.02139,
+            "cpm_inr": 306.14,
+            "cpe_inr": 14.31
+          },
+          "top_followed_3_posts": {
+            "spend_inr": 25841550,
+            "views": 112531054,
+            "engagement": 2373075,
+            "posts": 410,
+            "budget_utilization_pct": 92.29,
+            "er_view": 0.02109,
+            "cpm_inr": 229.64,
+            "cpe_inr": 10.89
+          }
+        },
+        "comparisons": {
+          "milp_lgbm_cqr_vs_top_followed_1_post": {
+            "views": {
+              "pooled_lift_pct": 15.0,
+              "pooled_ci95_low": -24.09,
+              "pooled_ci95_high": 89.05,
+              "median_cell_lift_pct": 73.59,
+              "median_ci95_low": 6.53,
+              "median_ci95_high": 147.61,
+              "win_rate": 0.6786
+            },
+            "engagement": {
+              "pooled_lift_pct": 46.26,
+              "pooled_ci95_low": 4.26,
+              "pooled_ci95_high": 109.65,
+              "median_cell_lift_pct": 61.13,
+              "median_ci95_low": 19.94,
+              "median_ci95_high": 138.41,
+              "win_rate": 0.7857
+            }
+          },
+          "milp_lgbm_cqr_vs_top_followed_3_posts": {
+            "views": {
+              "pooled_lift_pct": -30.93,
+              "pooled_ci95_low": -59.57,
+              "pooled_ci95_high": 26.34,
+              "median_cell_lift_pct": -22.07,
+              "median_ci95_low": -29.45,
+              "median_ci95_high": 22.52,
+              "win_rate": 0.3929
+            },
+            "engagement": {
+              "pooled_lift_pct": -10.88,
+              "pooled_ci95_low": -48.8,
+              "pooled_ci95_high": 55.17,
+              "median_cell_lift_pct": -5.85,
+              "median_ci95_low": -39.08,
+              "median_ci95_high": 34.05,
+              "win_rate": 0.4643
+            }
+          },
+          "milp_lgbm_cqr_vs_milp_recent_median": {
+            "views": {
+              "pooled_lift_pct": 4.16,
+              "pooled_ci95_low": -0.35,
+              "pooled_ci95_high": 10.69,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.2857
+            },
+            "engagement": {
+              "pooled_lift_pct": 3.57,
+              "pooled_ci95_low": -1.39,
+              "pooled_ci95_high": 9.33,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.25
+            }
+          }
+        }
+      },
+      {
+        "budget_inr": 600000,
+        "regime": "A",
+        "pricing_regime": "india_2026_midmarket",
+        "cells_evaluated": 28,
+        "cells_skipped_infeasible": [],
+        "totals": {
+          "milp_lgbm_cqr": {
+            "spend_inr": 13435050,
+            "views": 41587882,
+            "engagement": 670655,
+            "posts": 195,
+            "budget_utilization_pct": 79.97,
+            "er_view": 0.01613,
+            "cpm_inr": 323.05,
+            "cpe_inr": 20.03
+          },
+          "milp_recent_median": {
+            "spend_inr": 13421150,
+            "views": 39036644,
+            "engagement": 621924,
+            "posts": 189,
+            "budget_utilization_pct": 79.89,
+            "er_view": 0.01593,
+            "cpm_inr": 343.81,
+            "cpe_inr": 21.58
+          },
+          "top_followed_1_post": {
+            "spend_inr": 16174000,
+            "views": 22462897,
+            "engagement": 639133,
+            "posts": 55,
+            "budget_utilization_pct": 96.27,
+            "er_view": 0.02845,
+            "cpm_inr": 720.03,
+            "cpe_inr": 25.31
+          },
+          "top_followed_3_posts": {
+            "spend_inr": 16214150,
+            "views": 22588884,
+            "engagement": 640395,
+            "posts": 57,
+            "budget_utilization_pct": 96.51,
+            "er_view": 0.02835,
+            "cpm_inr": 717.79,
+            "cpe_inr": 25.32
+          }
+        },
+        "comparisons": {
+          "milp_lgbm_cqr_vs_top_followed_1_post": {
+            "views": {
+              "pooled_lift_pct": 85.14,
+              "pooled_ci95_low": -13.67,
+              "pooled_ci95_high": 266.45,
+              "median_cell_lift_pct": 100.38,
+              "median_ci95_low": -42.38,
+              "median_ci95_high": 248.63,
+              "win_rate": 0.5714
+            },
+            "engagement": {
+              "pooled_lift_pct": 4.93,
+              "pooled_ci95_low": -42.36,
+              "pooled_ci95_high": 129.55,
+              "median_cell_lift_pct": 109.82,
+              "median_ci95_low": -44.04,
+              "median_ci95_high": 358.37,
+              "win_rate": 0.6071
+            }
+          },
+          "milp_lgbm_cqr_vs_top_followed_3_posts": {
+            "views": {
+              "pooled_lift_pct": 84.11,
+              "pooled_ci95_low": -14.42,
+              "pooled_ci95_high": 264.05,
+              "median_cell_lift_pct": 100.38,
+              "median_ci95_low": -42.38,
+              "median_ci95_high": 207.46,
+              "win_rate": 0.5714
+            },
+            "engagement": {
+              "pooled_lift_pct": 4.73,
+              "pooled_ci95_low": -42.36,
+              "pooled_ci95_high": 127.53,
+              "median_cell_lift_pct": 78.14,
+              "median_ci95_low": -44.04,
+              "median_ci95_high": 358.37,
+              "win_rate": 0.6071
+            }
+          },
+          "milp_lgbm_cqr_vs_milp_recent_median": {
+            "views": {
+              "pooled_lift_pct": 6.54,
+              "pooled_ci95_low": 0.08,
+              "pooled_ci95_high": 22.53,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.1786
+            },
+            "engagement": {
+              "pooled_lift_pct": 7.84,
+              "pooled_ci95_low": -0.03,
+              "pooled_ci95_high": 23.56,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.1429
+            }
+          }
+        }
+      },
+      {
+        "budget_inr": 600000,
+        "regime": "B",
+        "pricing_regime": "india_2026_agency_premium",
+        "cells_evaluated": 28,
+        "cells_skipped_infeasible": [],
+        "totals": {
+          "milp_lgbm_cqr": {
+            "spend_inr": 13423150,
+            "views": 38920212,
+            "engagement": 569268,
+            "posts": 188,
+            "budget_utilization_pct": 79.9,
+            "er_view": 0.01463,
+            "cpm_inr": 344.89,
+            "cpe_inr": 23.58
+          },
+          "milp_recent_median": {
+            "spend_inr": 13401150,
+            "views": 39176338,
+            "engagement": 585355,
+            "posts": 194,
+            "budget_utilization_pct": 79.77,
+            "er_view": 0.01494,
+            "cpm_inr": 342.07,
+            "cpe_inr": 22.89
+          },
+          "top_followed_1_post": {
+            "spend_inr": 15877500,
+            "views": 21714793,
+            "engagement": 522517,
+            "posts": 68,
+            "budget_utilization_pct": 94.51,
+            "er_view": 0.02406,
+            "cpm_inr": 731.18,
+            "cpe_inr": 30.39
+          },
+          "top_followed_3_posts": {
+            "spend_inr": 16158400,
+            "views": 23955650,
+            "engagement": 555886,
+            "posts": 70,
+            "budget_utilization_pct": 96.18,
+            "er_view": 0.0232,
+            "cpm_inr": 674.51,
+            "cpe_inr": 29.07
+          }
+        },
+        "comparisons": {
+          "milp_lgbm_cqr_vs_top_followed_1_post": {
+            "views": {
+              "pooled_lift_pct": 79.23,
+              "pooled_ci95_low": -38.63,
+              "pooled_ci95_high": 414.33,
+              "median_cell_lift_pct": 220.82,
+              "median_ci95_low": -74.94,
+              "median_ci95_high": 463.53,
+              "win_rate": 0.6071
+            },
+            "engagement": {
+              "pooled_lift_pct": 8.95,
+              "pooled_ci95_low": -52.28,
+              "pooled_ci95_high": 160.6,
+              "median_cell_lift_pct": 112.32,
+              "median_ci95_low": -31.37,
+              "median_ci95_high": 439.49,
+              "win_rate": 0.6071
+            }
+          },
+          "milp_lgbm_cqr_vs_top_followed_3_posts": {
+            "views": {
+              "pooled_lift_pct": 62.47,
+              "pooled_ci95_low": -39.13,
+              "pooled_ci95_high": 308.46,
+              "median_cell_lift_pct": 146.84,
+              "median_ci95_low": -74.94,
+              "median_ci95_high": 344.88,
+              "win_rate": 0.6071
+            },
+            "engagement": {
+              "pooled_lift_pct": 2.41,
+              "pooled_ci95_low": -53.23,
+              "pooled_ci95_high": 125.48,
+              "median_cell_lift_pct": 87.66,
+              "median_ci95_low": -45.8,
+              "median_ci95_high": 367.32,
+              "win_rate": 0.6071
+            }
+          },
+          "milp_lgbm_cqr_vs_milp_recent_median": {
+            "views": {
+              "pooled_lift_pct": -0.65,
+              "pooled_ci95_low": -3.67,
+              "pooled_ci95_high": 1.3,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.0357
+            },
+            "engagement": {
+              "pooled_lift_pct": -2.75,
+              "pooled_ci95_low": -10.35,
+              "pooled_ci95_high": 2.62,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.0714
+            }
+          }
+        }
+      },
+      {
+        "budget_inr": 600000,
+        "regime": "C",
+        "pricing_regime": "india_2026_view_linear",
+        "cells_evaluated": 28,
+        "cells_skipped_infeasible": [],
+        "totals": {
+          "milp_lgbm_cqr": {
+            "spend_inr": 13579850,
+            "views": 55370760,
+            "engagement": 1348152,
+            "posts": 464,
+            "budget_utilization_pct": 80.83,
+            "er_view": 0.02435,
+            "cpm_inr": 245.25,
+            "cpe_inr": 10.07
+          },
+          "milp_recent_median": {
+            "spend_inr": 13618550,
+            "views": 52104840,
+            "engagement": 1428438,
+            "posts": 434,
+            "budget_utilization_pct": 81.06,
+            "er_view": 0.02741,
+            "cpm_inr": 261.37,
+            "cpe_inr": 9.53
+          },
+          "top_followed_1_post": {
+            "spend_inr": 13420000,
+            "views": 43065254,
+            "engagement": 1132078,
+            "posts": 224,
+            "budget_utilization_pct": 79.88,
+            "er_view": 0.02629,
+            "cpm_inr": 311.62,
+            "cpe_inr": 11.85
+          },
+          "top_followed_3_posts": {
+            "spend_inr": 15969800,
+            "views": 80507721,
+            "engagement": 1822125,
+            "posts": 340,
+            "budget_utilization_pct": 95.06,
+            "er_view": 0.02263,
+            "cpm_inr": 198.36,
+            "cpe_inr": 8.76
+          }
+        },
+        "comparisons": {
+          "milp_lgbm_cqr_vs_top_followed_1_post": {
+            "views": {
+              "pooled_lift_pct": 28.57,
+              "pooled_ci95_low": -4.72,
+              "pooled_ci95_high": 73.49,
+              "median_cell_lift_pct": 35.06,
+              "median_ci95_low": 10.84,
+              "median_ci95_high": 162.7,
+              "win_rate": 0.7857
+            },
+            "engagement": {
+              "pooled_lift_pct": 19.09,
+              "pooled_ci95_low": -18.41,
+              "pooled_ci95_high": 80.02,
+              "median_cell_lift_pct": 52.88,
+              "median_ci95_low": 12.26,
+              "median_ci95_high": 94.24,
+              "win_rate": 0.7857
+            }
+          },
+          "milp_lgbm_cqr_vs_top_followed_3_posts": {
+            "views": {
+              "pooled_lift_pct": -31.22,
+              "pooled_ci95_low": -60.93,
+              "pooled_ci95_high": 22.48,
+              "median_cell_lift_pct": -6.8,
+              "median_ci95_low": -33.71,
+              "median_ci95_high": 27.86,
+              "win_rate": 0.4286
+            },
+            "engagement": {
+              "pooled_lift_pct": -26.01,
+              "pooled_ci95_low": -55.38,
+              "pooled_ci95_high": 27.05,
+              "median_cell_lift_pct": 0.41,
+              "median_ci95_low": -43.97,
+              "median_ci95_high": 51.65,
+              "win_rate": 0.5
+            }
+          },
+          "milp_lgbm_cqr_vs_milp_recent_median": {
+            "views": {
+              "pooled_lift_pct": 6.27,
+              "pooled_ci95_low": -5.45,
+              "pooled_ci95_high": 20.57,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.2143
+            },
+            "engagement": {
+              "pooled_lift_pct": -5.62,
+              "pooled_ci95_low": -19.48,
+              "pooled_ci95_high": 6.87,
+              "median_cell_lift_pct": 0.0,
+              "median_ci95_low": 0.0,
+              "median_ci95_high": 0.0,
+              "win_rate": 0.1786
+            }
+          }
+        }
+      }
+    ]
+  }
+}
