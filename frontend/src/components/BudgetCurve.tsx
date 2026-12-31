@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Curve } from "../lib/api";
 import { count, rupees, shortRupees } from "../lib/format";
 
-const H = 230;
-const PAD = { top: 26, right: 14, bottom: 30, left: 14 };
+const H = 260;
+const PAD = { top: 62, right: 14, bottom: 30, left: 14 };
 
 interface Props {
   curve: Curve | null;
@@ -89,7 +89,10 @@ export function BudgetCurve({ curve, budget, views, busy, onPreview, onCommit }:
             />
             <path d={`M${line}`} fill="none" stroke="var(--ink)" strokeWidth="2.5" strokeLinejoin="round" />
             <line x1={sx(here)} x2={sx(here)} y1={sy(hereViews)} y2={H - PAD.bottom} stroke="var(--ink)" strokeWidth="1.5" />
-            <circle className="thumb" cx={sx(here)} cy={sy(hereViews)} r="11" />
+            <g className="thumb" transform={`translate(${sx(here)} ${sy(hereViews)})`}>
+              <circle r="16" />
+              <path d="M-4 -4.5L-8.5 0L-4 4.5M4 -4.5L8.5 0L4 4.5" />
+            </g>
             <text x={sx(min)} y={H - 8}>
               {shortRupees(min)}
             </text>
@@ -99,6 +102,20 @@ export function BudgetCurve({ curve, budget, views, busy, onPreview, onCommit }:
           </>
         )}
       </svg>
+      {!loading && (
+        // Shifting by the same share as the handle keeps the label inside the chart at both ends.
+        <div
+          className="curve-label"
+          aria-hidden="true"
+          style={{
+            left: sx(here),
+            top: sy(hereViews) - 26,
+            transform: `translate(${(-100 * sx(here)) / width}%, -100%)`,
+          }}
+        >
+          <b>{shortRupees(here)}</b> about {count(hereViews)} views
+        </div>
+      )}
       {loading ? (
         <p className="curve-wait">Working out what other budgets would buy…</p>
       ) : (
