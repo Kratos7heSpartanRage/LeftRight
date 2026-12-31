@@ -171,7 +171,7 @@ Our deterministic precedence hierarchy resolves conflicts transparently:
 
 1. **Hard Safety & Reliability Gates Win First**: If Campaign Auditor sets `safety_pass = false`, OR `brand_fit < f_min` (default `0.70`), OR `reliability < r_min` (default `0.75`), OR (`avoid_high_anomaly = true` AND `anomaly_severity = "high"`), the MILP fixes `ub(z_{i,k}) = 0` — **high predicted views or hot trend momentum can never silently override a risk flag**.
 2. **Continuous Multiplicative Trade-Offs Inside Eligible Pool**: Among eligible creators, Trend Scout (`M_trend ∈ [0.75, 1.35]`), Brand Fit (`f_i`), Reliability (`r_i`), and downside risk-adjusted predictions (`V^risk, E^risk`) multiply together so weak confidence or moderate friction naturally shrinks allocation without dropping strong specialists blindly.
-3. **Explicit Human Override With Warning**: Managers can force-include a filtered creator by explicitly passing `override_guardrails=true`. The UI renders a visible risk badge and exact counterfactual trade-off so the human always owns the final call.
+3. **Explicit Human Override With Warning**: Managers can force-include a filtered creator by explicitly passing `override_guardrails=true`. The brand-safety gate (`safety_pass = false`) is the one exception and cannot be overridden. The UI renders a visible risk badge and exact counterfactual trade-off so the human always owns the final call.
 4. **One Unified Explanation**: Rather than showing three disconnected reports, the UI surfaces a single decision card per creator showing *how all three agents contributed* and *which rule decided inclusion or exclusion*.
 
 ---

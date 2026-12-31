@@ -19,7 +19,11 @@ Write endpoints accept an optional `X-Demo-Workspace-Key` header in deployed env
 | 7 | Retrieve Campaign Plan | `GET /api/v1/plans/{plan_id}` | M2 | Fetch persisted plan summary, allocations, exclusions, evidence & narrative |
 | 8 | Explain Inclusion/Exclusion | `GET /api/v1/plans/{plan_id}/explain/{creator_id}` | M2 | Return deterministic evidence + live counterfactual swap MILP |
 | 9 | Revise Plan (What-If) | `POST /api/v1/plans/{plan_id}/revise` | M2 | Re-solve under new budget (e.g., ₹6L), objective, or overrides; return diff vs. parent |
+| 9a | Budget Curve | `GET /api/v1/plans/{plan_id}/budget-curve` | M2 | Best plan at several budgets, for the budget slider |
+| 6a | Generate With Progress | `POST /api/v1/campaigns/{campaign_id}/plans/stream` | M2 | Same as 6, but streams `stage` events (SSE), then `done {plan_id}` or `problem` |
 | 10 | Compare with Baseline | `POST /api/v1/evaluations/baseline-compare` | M2 | Compare active plan (or Check 4 cutoff) vs. Top-Followed baseline at identical budget |
+
+> `docs/openapi.json` is the exact contract; the JSON below is illustrative. Additions for the UI: `ParseRequest.clarifications` (answers to follow-ups), `allocations[].slot_evidence`, `exclusions[].agent_disagreement`, `provenance_flags.relaxed_defaults`, `counterfactual_if_removed`, `objective_mode` and `changes` on plans (what a revision was understood to ask for), and `recovery_patches[]` on 422 responses. Each recovery patch has been re-solved and can be sent back unchanged as `override_constraints` or `patch`.
 
 Plus infrastructure probes: `GET /health` and `GET /ready`.
 
@@ -295,6 +299,9 @@ Example response:
 | Missing topic trend history | `200` (neutral) | `TREND_COLD_START` | `direction="stable"`, `confidence=0.15`, `multiplier=1.00` |
 | Too few eligible creators | `422` | `INSUFFICIENT_ELIGIBLE_CREATORS` | Return exact counts pruned per guardrail + option to lower `min_creators` |
 | MILP infeasible | `422` | `OPTIMIZATION_INFEASIBLE` | Run Phase-1 Elastic Relaxation; return slack diagnosis + 3 clickable patches |
+| Follow-up not answered | `409` | `CAMPAIGN_NEEDS_CLARIFICATION` | Re-post the brief with `clarifications` |
+| Forced creator is flagged | `422` | `GUARDRAIL_OVERRIDE_REQUIRED` / `SAFETY_GATE_NOT_OVERRIDABLE` | Confirm with `override_guardrails: true` (never possible for safety) |
+| Plan evidence past 30 days | `410` | `EVIDENCE_EXPIRED` | Generate a new plan |
 | Mid-planning budget change | `200` | — | Create immutable child `plan_revision` reusing cached agent snapshots |
 
 ---

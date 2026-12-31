@@ -1,0 +1,160 @@
+# Deployment Plan — Backend, Data and Operations
+
+Owner: Member 2. Target: Neon Free (PostgreSQL), Google Cloud Run (backend, 1 GiB), Vercel (frontend).
+
+## 1. Status
+
+| Part | State |
+| :--- | :--- |
+| 12 API operations (10 planned, plus progress streaming and the budget curve), 13-table schema, goal parser, Trend Scout, MILP, revisions, explanations | Built and tested |
+| Container, Compose stack, CI, smoke test | Built |
+| Neon, Cloud Run and Vercel accounts and deploys | **Not done**: needs the team's accounts |
+| Real Indian creators in the live app | **Blocked on Member 1**: Parquets and the `youtube_in` model artifact are not in the repo |
+| Google Trends CSVs | **Blocked on Member 3**: `data/trends_csv/` is empty |
+| Frontend calling the API | Built by Member 2; Member 3 to review |
+
+Until the real data arrives the app runs on simulated creators, and every plan says so in
+`provenance_flags`.
+
+## 2. Release order
+
+1. **Merge the backend and frontend** with CI green, after Member 3 reviews the screens.
+2. **Create Neon** and run migrations (section 3).
+3. **Deploy the backend in mock mode** and run the smoke test (section 4). This gives a public URL early.
+4. **Load real data and switch adapters** (section 5).
+5. **Deploy the frontend** and add its URL to `CORS_ORIGINS`.
+6. **Schedule retention** (section 6). Required before real YouTube data goes live.
+7. **Tag `v1.0.0`** after the smoke test passes against the public URL.
+
+## 3. Database (Neon)
+
+Create a project on PostgreSQL 16+. Use the *direct* connection string, not the pooled one: asyncpg's prepared
+statements conflict with a transaction pooler.
+
+```bash
+export DATABASE_URL_SYNC='postgresql+psycopg://USER:PASS@HOST/DB?sslmode=require'
+export DATABASE_URL='postgresql+asyncpg://USER:PASS@HOST/DB?ssl=require'   # asyncpg uses ssl=, not sslmode=
+make migrate && make seed
+```
+
+Migrations run as a separate step, never at container start, so two instances cannot race.
+
+## 4. Backend (Cloud Run)
+
+```bash
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+gcloud artifacts repositories create app --repository-format=docker --location=asia-south1
+IMAGE=asia-south1-docker.pkg.dev/PROJECT/app/backend:$(git rev-parse --short HEAD)
+docker build -f backend/Dockerfile -t $IMAGE . && docker push $IMAGE
+
+# Create one secret per value; repeat for GEMINI_API_KEY.
+printf %s "$DATABASE_URL" | gcloud secrets create DATABASE_URL --data-file=-
+
+gcloud run deploy backend --image=$IMAGE --region=asia-south1 --allow-unauthenticated \
+  --memory=1Gi --cpu=1 --concurrency=20 --min-instances=0 --max-instances=2 --timeout=60 \
+  --set-secrets=DATABASE_URL=DATABASE_URL:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest \
+  --set-env-vars='^;^TRUST_PROXY_HEADERS=true;CORS_ORIGINS=https://YOUR-APP.vercel.app'
+
+python backend/scripts/smoke.py https://YOUR-SERVICE-URL
+```
+
+- Grant the service account `roles/secretmanager.secretAccessor`.
+- `--max-instances=2` limits both cost and database connections (10 per instance). The rate limit is per
+  instance, so the effective limit is up to twice `RATE_LIMIT_LLM_PER_MINUTE`.
+- Use `--min-instances=1` during judging to avoid cold starts, then set it back.
+- `DEMO_WORKSPACE_KEY` only deters casual use: a key shipped in browser code is public. The rate limit and a
+  provider-side quota on the Gemini key are the real cost controls.
+- **Rollback:** `gcloud run services update-traffic backend --to-revisions=PREVIOUS=100`.
+- **Fallback host:** Railway with the same Dockerfile; it also sets `PORT`.
+
+## 5. Real data
+
+Needs from Member 1: `youtube_in_creators.parquet`, `youtube_in_posts.parquet`, `youtube_in_features.parquet` and
+`youtube_in_lgbm_cqr_v1.0.joblib`. Share them privately. They are git-ignored because YouTube data must be
+deleted or refreshed within 30 days.
+
+```bash
+make load-corpus      # brand-fit embeddings, creators, posts, YouTube topic velocity
+make load-trends      # Wikimedia, plus Google Trends CSVs named <topic_slug>.csv
+```
+
+Set `WIKIMEDIA_USER_AGENT` to a real contact first. On Cloud Run, put the files in a private bucket with a 30-day
+delete rule, mount it, and switch the adapters:
+
+```bash
+gcloud run services update backend --region=asia-south1 \
+  --memory=2Gi \
+  --add-volume=name=models,type=cloud-storage,bucket=BUCKET,readonly=true \
+  --add-volume-mount=volume=models,mount-path=/models \
+  --update-env-vars=INTEL_ADAPTER=local,AUDITOR_ADAPTER=local,DATA_DIR=/models,INTEL_ARTIFACT_PATH=/models/youtube_in_lgbm_cqr_v1.0.joblib,INTEL_ARTIFACT_SHA256=SHA256,AGENT_TIMEOUT_SECONDS=20
+```
+
+- **Always set `INTEL_ARTIFACT_SHA256`.** Loading a joblib file runs code, and LightGBM ≤ 4.7.0 has an unfixed
+  memory-safety bug triggered by malicious models (CVE-2026-92786).
+- The app warms up in the background at startup: it loads the model and fits the Auditor. A request that arrives
+  before that finishes can be slow, hence the 20 s timeout. On Cloud Run add `--cpu-boost`, and use
+  `--no-cpu-throttling` if warm-up stalls between requests.
+- `/ready` counts only creators the current mode can use: demo ones with `INTEL_ADAPTER=mock`, real ones with `local`.
+- **Brand fit uses MiniLM on CPU** (118 MB, Apache 2.0, pinned by checksum, no PyTorch). `make load-corpus` downloads
+  it to `data/processed/minilm/` and writes `creator_embeddings.parquet`. Mount both with the other files. The model
+  itself is not YouTube data, so exempt it from the bucket's 30-day delete rule. If either is missing, the Auditor
+  falls back to word matching, which rejects nearly everyone at the 0.70 minimum.
+- **Scores are calibrated:** a raw cosine of 0.35 maps to the 0.70 minimum (`COSINE_AT_MINIMUM` in
+  `backend/app/adapters/embedder.py`). On 783 creators, the 15 best-scoring were in the product's category 90% of the
+  time on 12 tuning briefs and 73% on 12 others, against 69% and 71% for word matching. So on new briefs the ranking
+  gain is small; the main gain is a usable minimum score. Both brief sets informed the 0.35, and the category is only
+  the search that found the creator, so treat this as a rough check. Member 3 should review the value.
+- **Check niche products by hand.** All 7 test briefs got plans using over 99% of the budget, mostly in the right
+  category. Running shoes did not: 63% went to campus creators, because few creators cover running.
+- Give the service 2 GiB: with both local adapters it used 830 MiB. On a 16-thread laptop, after warm-up, a new plan
+  takes about 2 s, a revision about 0.8 s and the first budget curve 1–2 s. One Cloud Run CPU will be slower and has
+  not been measured since warm-up was added, so keep `AGENT_TIMEOUT_SECONDS=20`.
+- The loader marks non-Indian channels, and those with no collected post in 90 days, as inactive. They inform trends
+  but are never recommended. The collector labels channels with no stated country as `IN` (192 of 802 on
+  30 Dec 2026), so check those by hand.
+- To collect or refresh the corpus (about 6,000 of the 10,000 daily units, 4 minutes), run this from `backend/`:
+  `uv run python -m pipelines.etl.youtube_api_collect --discover --recent-uploads --target-creators 1000
+  --max-posts-per-creator 100 --max-quota 7000 --out-dir ../data/processed`. Then rebuild features, retrain and run
+  `make load-corpus`. The loader removes creators from the previous collection.
+
+## 6. Operations
+
+| Job | Schedule | Command |
+| :--- | :--- | :--- |
+| YouTube retention (Sec III.E.4) | Daily | `python -m pipelines.compliance.purge_expired_youtube` (`--dry-run` to preview) |
+| Trend refresh | Weekly, Tuesday | `python -m pipelines.etl.wikimedia_trends` |
+| Corpus refresh | Before day 30 | Member 1's collector, then `python -m pipelines.etl.load_corpus` |
+
+Run these as Cloud Run Jobs from the same image, triggered by Cloud Scheduler, with `DATABASE_URL_SYNC` set.
+
+- **Probes:** `/health` checks the process only. `/ready` checks the database and that creators are loaded.
+- **Alerts:** any 5xx; `agent_failed`, `invalid_agent_payload` or `llm_attempt_failed` in the logs. Every error
+  response carries a `request_id` that matches the logs.
+
+| Failure | What users see |
+| :--- | :--- |
+| Gemini down or out of quota | Deterministic parser and template narrative |
+| Intel or Auditor down | Cached evidence, listed in `degraded_agents`; 503 if there is none |
+| Database asleep or down | 503 `DATABASE_UNAVAILABLE`; retry |
+| No feasible plan | 422 with a diagnosis and up to three fixes that have been re-solved |
+
+## 7. Reproduce Check 4
+
+Downloads about 4 GB of public YouNiverse data (CC BY 4.0). `PSEUDONYM_SALT` can be any random value; it changes
+hashes, not results.
+
+```bash
+cd backend
+uv run python -m pipelines.etl.youniverse_subset --max-posts 250000 --out-dir ../data/processed
+uv run python -m pipelines.etl.build_causal_features --data-dir ../data/processed
+uv run python -m ml.influencer_intel.train_cqr --data-dir ../data/processed \
+  --artifact-dir ../ml/influencer_intel/artifacts --eval-out /tmp/check3.json
+cd .. && make eval-check4
+```
+
+`--eval-out` points elsewhere so Member 1's committed Check 3 results are not overwritten.
+
+## 8. Not in scope for this release
+
+User accounts and tenant isolation, real creator quotes, Instagram, and automated retraining. Plan IDs are
+unguessable, but anyone holding one can read that plan, so do not enter confidential briefs.
