@@ -74,8 +74,16 @@ const post = (path: string, body: unknown, signal?: AbortSignal) =>
     signal,
   });
 
-export const getReady = async (): Promise<{ creators: string; intel_adapter: string }> =>
-  (await send(`${ROOT}/ready`)).json();
+type Ready = { creators: string; intel_adapter: string };
+let ready: Promise<Ready> | undefined;
+/** Asked once: the opening scene and the landing page share the answer. A failure is asked again. */
+export const getReady = (): Promise<Ready> =>
+  (ready ??= send(`${ROOT}/ready`)
+    .then((r) => r.json() as Promise<Ready>)
+    .catch((e: unknown) => {
+      ready = undefined;
+      throw e;
+    }));
 
 export const parseBrief = async (
   brief: string,

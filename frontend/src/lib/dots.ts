@@ -1,5 +1,7 @@
-/** Where every dot was last drawn, in page-independent viewport pixels, so the next screen can pick them up. */
-export const handoff: { at: number; points: [number, number][] } = { at: 0, points: [] };
+/** Where every dot was last drawn, in page-independent viewport pixels, so the next screen can pick them up.
+ * From the opening scene: `lift` is when they set off (-1: not yet), starting gently at their
+ * `size`, and `taken` says the next screen has them. */
+export const handoff: { at: number; points: [number, number][]; lift?: number; size?: number; taken?: boolean } = { at: 0, points: [] };
 
 /** A fixed shuffle: the same creators-to-dots order on every visit. */
 export function shuffled(n: number): number[] {

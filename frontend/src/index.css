@@ -77,6 +77,15 @@ button:hover > .logo circle, p:hover > .logo circle { animation: hop 0.55s var(-
 .cursor-ring[data-down] i { scale: 0.78; }
 .cursor [data-on="text"] :is(i, svg), .cursor-arrow:is([data-on="ew"], [data-on="ns"]) svg { opacity: 0; }
 
+/* The opening scene. It has the landing page's background, so only the dots appear to move on. */
+.opening { position: fixed; inset: 0; z-index: 50; overflow: clip; color: #fff; --focus: var(--mint); background: var(--deep); }
+.opening canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.opening .quiet { position: absolute; top: 20px; right: 22px; text-decoration-color: rgb(255 255 255 / 0.4); transition: opacity 0.2s; }
+.opening .quiet:hover { background: rgb(255 255 255 / 0.1); }
+.opening[data-leaving="true"] { background: none; pointer-events: none; }
+.opening[data-leaving="true"] .quiet { opacity: 0; }
+.opening ~ .field .home > * { animation: rise 0.65s var(--ease) 0.45s both; }
+
 /* Home and working share one stage; the dots are drawn behind both */
 .stage { position: relative; min-height: 100svh; display: grid; overflow: clip; }
 .dots { position: absolute; inset: 0; width: 100%; height: 100%; }
