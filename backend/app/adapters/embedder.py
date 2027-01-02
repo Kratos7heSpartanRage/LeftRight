@@ -28,8 +28,16 @@ Vectors = npt.NDArray[np.float32]
 # Raw cosine that corresponds to the contract's 0.70 minimum. See docs/DEPLOYMENT.md, section 5.
 COSINE_AT_MINIMUM = 0.35
 _CURVE = ((0.0, COSINE_AT_MINIMUM, 0.60), (0.0, 0.70, 1.0))
+# Money as people type it: "₹10 lakh", "10 lakh rupees", "Rs. 5,00,000", "50k", "1.5 cr".
+_MONEY = (
+    r"(?:(?:₹|\brs\.?|\binr)\s*\d[\d,.]*(?:\s*(?:lakhs?|lacs?|crores?|cr|k|thousand)\b)?"
+    r"|\b\d[\d,.]*\s*(?:lakhs?|lacs?|crores?|cr|k|thousand|rupees|rs|inr)\b)"
+    r"(?:\s*(?:rupees|rs|inr)\b)?"
+)
 _NOISE = re.compile(
-    r"\bin india\b|[,.;]?\s*(?:with (?:a )?)?\bbudget\b[^.;\n]*₹[^.;\n]*", re.IGNORECASE
+    rf"\bin india\b|[,.;]?\s*(?:with (?:a )?)?\bbudget\b[^.,;\n\d₹]{{0,20}}?{_MONEY}[^.;\n]*"
+    rf"|[,.;]?\s*(?:with (?:a )?)?{_MONEY}(?:\s*budget\b)?",
+    re.IGNORECASE,
 )
 
 

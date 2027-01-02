@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.adapters.gateway import AgentGateway, get_gateway
-from app.adapters.mocks import MockAuditorAdapter, MockIntelAdapter
+from app.adapters.mocks import MOCK_CREATORS, MockAuditorAdapter, MockIntelAdapter
 from app.core.config import Settings, get_settings
 from app.core.security import limiter
 from app.models.tables import Creator, OptimizationRun, SelectedAllocation, TopicTrendRow
@@ -298,8 +298,8 @@ async def test_streamed_plan_reports_real_stages_then_the_plan(client):
     assert set(stages) == {
         "pool", "trend_scout", "influencer_intel", "campaign_auditor", "guardrails", "optimizer"
     }  # fmt: skip
-    assert stages["pool"]["creators"] == 30
-    assert 0 < stages["guardrails"]["eligible"] < 30
+    assert stages["pool"]["creators"] == len(MOCK_CREATORS)
+    assert 0 < stages["guardrails"]["eligible"] < len(MOCK_CREATORS)
     assert events[-1][0] == "done"
     plan = (await client.get(f"{API}/plans/{events[-1][1]['plan_id']}")).json()
     assert stages["optimizer"]["creators"] == plan["summary"]["creators_selected"]
@@ -372,3 +372,26 @@ async def test_plans_report_the_limits_they_were_solved_under(client):
     # Changes add up across versions.
     assert (child["limits"]["min_brand_fit"], child["limits"]["max_creators"]) == (0.6, 7)
     assert all(a["audit_evidence"]["brand_fit"] >= 0.6 for a in child["allocations"])
+
+
+@pytest.mark.parametrize("budget", ["10 lakh", "6 lakh"])
+@pytest.mark.parametrize(
+    ("product", "kind"),
+    [
+        ("interior design service for middle class homes", "home_interior"),
+        ("filter coffee powder", "food_beverage"),
+        ("cotton saree collection", "fashion_apparel"),
+        ("hotel booking app for family trips", "travel_tourism"),
+        ("mutual fund SIP app", "personal_finance"),
+        ("baby diapers", "parenting_family"),
+        ("beard trimmer", "mens_grooming"),
+        ("protein powder for gym beginners", "fitness_wellness"),
+        ("wireless earbuds", "tech_gadgets"),
+        ("stand-up comedy show tickets", "comedy_entertainment"),
+    ],
+)
+async def test_demo_creators_match_the_product(client, product, kind, budget):
+    _, r = await make_plan(client, f"Launching a {product} in India. Budget {budget} rupees.")
+    assert r.status_code == 200, r.text
+    kinds = {c.creator_id: c.category for c in MOCK_CREATORS}
+    assert {kinds[a["creator_id"]] for a in r.json()["allocations"]} == {kind}

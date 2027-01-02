@@ -23,7 +23,7 @@ async def test_mocks_satisfy_both_contracts():
     gw = AgentGateway(MockIntelAdapter(), MockAuditorAdapter(), 1)
     preds = await gw.predict([*IDS, "nobody"])
     audits = await gw.assess("premium sunscreen", [], IDS)
-    assert len(IDS) == len(preds.predictions) == len(audits.assessments) == 30
+    assert len(IDS) == len(preds.predictions) == len(audits.assessments) == 67
     assert preds.dropped_creator_ids == ["nobody"]
 
 
@@ -92,19 +92,22 @@ async def test_local_auditor_satisfies_contract_b(tmp_path, monkeypatch):
     ).to_parquet(tmp_path / "creator_embeddings.parquet")
     (tmp_path / "minilm").mkdir()
 
+    encoded = []
+
     class FakeEmbedder:
         def __init__(self, model_dir):
             pass
 
         def encode(self, texts):
-            assert texts == ["sunscreen launch"]
-            return np.array([[1.0, 0.0]])
+            encoded.append(texts)
+            return np.array([[1.0, 0.0]] * len(texts))
 
     monkeypatch.setattr("app.adapters.auditor_local.MiniLMEmbedder", FakeEmbedder)
     gw = AgentGateway(MockIntelAdapter(), AuditorLocalAdapter(tmp_path), 30)
     r = await gw.assess("sunscreen launch. Budget ₹10 lakh.", [], ["c0", "c1"])
     assert [round(a.brand_fit_score, 2) for a in r.assessments] == [1.0, 0.7]
     assert "cosine" not in str(r.assessments[0].evidence)
+    assert encoded[-1] == ["sunscreen launch"]  # the budget is not part of the product
 
 
 def test_brand_fit_calibration_and_brief_cleanup():
@@ -112,6 +115,10 @@ def test_brand_fit_calibration_and_brief_cleanup():
     brief = "Launching a premium sunscreen for students in India. Budget ₹10 lakh. Avoid fakes"
     assert product_text(brief) == "Launching a premium sunscreen for students . Avoid fakes"
     assert product_text("Sell yoga mats, budget is around ₹6,00,000") == "Sell yoga mats"
+    for typed in ("budget 10 lakh", "10 lakh budget", "budget Rs. 10,00,000", "10 lakh rupees"):
+        assert product_text(f"Mango lassi for families, {typed}") == "Mango lassi for families"
+    phones = "Budget smartphones for students"
+    assert product_text(f"{phones}, budget of ₹10 lakh") == phones
     assert product_text("Budget ₹5 lakh") == "Budget ₹5 lakh"  # nothing else to go on
 
 

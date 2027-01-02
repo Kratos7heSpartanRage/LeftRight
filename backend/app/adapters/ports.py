@@ -13,7 +13,7 @@ class AgentUnavailableError(Exception):
 
 class CategoryMatch(NamedTuple):
     category: str
-    score: float  # Mean brand fit of the category's ten best creators.
+    score: float  # Higher is closer. Only the order matters.
     fitting: int  # Creators at or above the default brand-fit minimum.
 
 

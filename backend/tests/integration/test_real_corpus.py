@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app import seed
 from app.adapters.gateway import AgentGateway, get_gateway
-from app.adapters.mocks import MockIntelAdapter
+from app.adapters.mocks import MOCK_CREATORS, MockIntelAdapter
 from app.core.config import Settings, get_settings
 from app.models.tables import Creator, HistoricalPost, TopicTrendRow
 
@@ -121,7 +121,8 @@ def test_recollection_never_mixes_two_creators(database):
         ).all()
         assert len(stored) == 20
         assert all(p.startswith("cr_in_901_") for p in stored)
-        assert s.scalar(select(func.count()).select_from(Creator).where(Creator.is_simulated)) == 30
+        simulated = select(func.count()).select_from(Creator).where(Creator.is_simulated)
+        assert s.scalar(simulated) == len(MOCK_CREATORS)
         s.rollback()
 
 
