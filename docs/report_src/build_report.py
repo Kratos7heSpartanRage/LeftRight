@@ -67,7 +67,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     aud_path = EVAL_DIR / "campaign_auditor_summary.json"
     aud = _load_json(aud_path) if aud_path.exists() else None
     c4_m2_path = EVAL_DIR / "validation_check_4.json"
-    c4_m2 = _load_json(c4_m2_path) if c4_m2_path.exists() else None
+    c4_m2 = _load_json(c4_m2_path)
 
     styles = getSampleStyleSheet()
     title_st = ParagraphStyle("T", parent=styles["Title"], fontSize=14, leading=16, spaceAfter=4, textColor=colors.HexColor("#1f4e79"))
@@ -82,8 +82,8 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
         borderColor=colors.HexColor("#d79b00"),
         borderWidth=0.6,
         borderPadding=5,
-        spaceBefore=4,
-        spaceAfter=4,
+        spaceBefore=10,
+        spaceAfter=10,
     )
 
     doc = SimpleDocTemplate(
@@ -121,7 +121,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
         ["YouNiverse v1.1 (EPFL)", "1,200 EN creators; 167,168 weekly rows; 250,000 posts (2006-2019)", "CC BY 4.0", "Primary leakage-free ML & Checks 1-4"],
         ["YouTube Data API v3", "250 Indian creators; 17,110 posts across 5 verticals (to Dec 2026)", "YT API ToS (30d TTL)", "Live Indian consumer demo corpus"],
         ["Wikimedia Pageviews", "Daily human pageviews (agent=user), Jul 2015-present", "CC0 1.0", "Trend Scout live weekly attention"],
-        ["Google Trends (geo=IN)", "25-40 curated Indian consumer topics (52-104w CSV)", "Attributed UI export", "India-localized search demand"],
+        ["Google Trends (geo=IN)", "22 Indian consumer topics, 53 weekly points each (Dec 2025-Dec 2026)", "Attributed UI export", "India-localized search demand"],
     ]
     story.append(_table(prov_rows, [1.45 * inch, 2.35 * inch, 1.30 * inch, 2.20 * inch]))
     story.append(Spacer(1, 4))
@@ -193,7 +193,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
             f"<b>{in3['engagement_calibration']['overall']['picp_coverage']*100:.2f}%</b> on India YT. "
             f"<b>Where it fails (Fig. 2):</b> Cold-start posts (&lt;5 prior posts, n=82) drop to "
             f"<b>{yn3['views_calibration']['by_cold_start']['cold_start_lt5']['picp_coverage']*100:.1f}%</b> coverage "
-            f"(triggering a UI caution badge), and Shorts (n=1,536) dip to "
+            f"(the site shows the full range, not a separate warning), and Shorts (n=1,536) dip to "
             f"<b>{yn3['views_calibration']['by_format']['short']['picp_coverage']*100:.1f}%</b>.",
             body_st,
         )
@@ -207,8 +207,9 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     story.append(Paragraph("4.1 Trend Scout (Damped Holt + Bootstrap PI)", h2_st))
     story.append(
         Paragraph(
-            "Trend Scout aggregates weekly topic attention from attributed Google Trends (<i>geo=IN</i>) CSVs, "
-            "Wikimedia Pageviews (CC0), and YouTube category velocity into a normalized composite index. A "
+            "Trend Scout blends weekly attention from attributed Google Trends (<i>geo=IN</i>, weight 50%), YouTube topic "
+            "velocity (30%) and Wikimedia Pageviews (20%) into one index, re-weighted over the sources each topic has. "
+            "Google Trends covers 22 of 49 topics; the others rely on the remaining sources. A "
             "<b>Damped Holt</b> exponential smoothing model forecasts 4-week growth with a 1,000-draw residual "
             "bootstrap 80% prediction interval, mapped to a bounded multiplier <i>M_trend in [0.75, 1.35]</i>. "
             "Topics lacking sufficient history gracefully fall back to <i>TREND_COLD_START</i> (multiplier=1.00, confidence=0.15).",
@@ -246,7 +247,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
         ["Scenario", "Agent Signals", "Deterministic Resolution"],
         ["High reach + Rising trend + High anomaly", f"Strong reach/fit vs high anomaly ({ex_dis})", "Safety/reliability guardrails take strict precedence; excluded unless manager sets override_guardrails=true"],
         ["High brand fit + Declining trend", "Auditor: fit 0.92 | Trend: M=0.82", "Allowed in pool; MILP naturally down-weights via M_trend without hard exclusion"],
-        ["Cold-start creator (<5 posts)", "Intel: wide CQR interval (63.4% PICP slice)", "Down-weighted via risk-aversion lambda & flagged with cold-start UI badge"],
+        ["Cold-start creator (<5 posts)", "Intel: wide CQR interval (63.4% PICP slice)", "Down-weighted via risk-aversion lambda; the plan shows the full low-high range"],
     ]
     story.append(_table(dis_rows, [1.80 * inch, 2.50 * inch, 3.00 * inch]))
     story.append(PageBreak())
@@ -257,9 +258,11 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     story.append(
         Paragraph(
             "LeftRight formulates creator selection as a binary post-slot <b>Mixed-Integer Linear Program (MILP)</b> "
-            "solved in &lt;20 ms via <i>scipy.optimize.milp</i> (HiGHS). Decision variables <i>z_{i,k}</i> select "
-            "<i>k in {1,2,3}</i> posts for creator <i>i</i> under diminishing marginal returns (1.00, 0.82, 0.65) and "
-            "multi-post bundle pricing (1.00x, 1.90x, 2.70x). Two-phase Utopia normalization balances expected reach "
+            "solved with <i>scipy.optimize.milp</i> (HiGHS). On a pool of 1,353 Indian creators the solve took a median "
+            "84 ms (36-459 ms; 8 briefs, 2 budgets, one laptop). Decision variables <i>z_{i,k}</i> buy the <i>k</i>-th post "
+            "(<i>k = 1,2,3</i>) from creator <i>i</i>. Each further post is assumed to add less (1.00, 0.72, 0.48 of the first) "
+            "and to cost less (1.00, 0.90, 0.85), so three posts cost 2.75x one. These factors are our assumptions, not "
+            "estimates from data. Two-phase Utopia normalization balances expected reach "
             "and engagement while penalizing downside CQR interval width via risk aversion <i>lambda</i>. "
             "Eight constraint families enforce total budget, single-creator diversification caps (e.g., 35%), "
             "min/max creator counts, rising-topic budget share, and manager force-include/exclude overrides.",
@@ -269,7 +272,7 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
     story.append(
         Paragraph(
             "<b>Infeasibility & Live Pushback:</b> When constraints conflict, Phase-1 Elastic Relaxation identifies the "
-            "exact minimal slack in &lt;10 ms and surfaces clickable patches. When a manager cuts budget (e.g., "
+            "smallest change that would make the plan feasible (median 46 ms on the same pool) and offers tested one-click fixes. When a manager cuts budget (e.g., "
             "Rs 10,00,000 -&gt; Rs 6,00,000) or asks <i>'Why not this creator?'</i>, the backend solves an exact "
             "counterfactual swap MILP quantifying views gained vs. engagements sacrificed and displaced creators.",
             body_st,
@@ -290,27 +293,69 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
 
     # ======================== PAGE 5 ========================
     story.append(Paragraph("6. Validation Check 4, Scientific Scope & Limits", h1_st))
+    counts = c4_m2["dataset_counts"]
+    regimes = {"A": "A: follower-based", "B": "B: agency premium", "C": "C: past-view-based"}
+    all_cells = c4_m2["sensitivity_all_cells"]["scenarios"]
+
+    def lift(scenario: dict, rival: str, digits: int = 0) -> str:
+        v = scenario["comparisons"][f"milp_lgbm_cqr_vs_{rival}"]["views"]
+        return f"{v['pooled_lift_pct']:+.{digits}f}% [{v['pooled_ci95_low']:+.{digits}f}, {v['pooled_ci95_high']:+.{digits}f}]"
+
+    def excludes_zero(rival: str) -> int:
+        views = [s["comparisons"][f"milp_lgbm_cqr_vs_{rival}"]["views"] for s in all_cells]
+        return sum(v["pooled_ci95_low"] > 0 for v in views)
+
     story.append(
         Paragraph(
-            "<b>Check 4 (Plan vs. Top-Followed Baseline):</b> On the Indian YouTube corpus (cutoff 2026-10-12, "
-            f"{c4_in['eligible_creators']} active creators with &gt;=5 prior and &gt;=3 subsequent posts) under "
-            "simulated 2026 Indian rate bands (Regime A), HiGHS MILP driven by <i>lgbm_cqr_v1.0</i> substantially "
-            "outperforms a naive Top-Followed selection on subsequent organic posts at both demonstration budgets:",
+            "<b>Check 4 (our plan vs. the most-followed creators, same budget and simulated prices).</b> The main test uses "
+            f"YouNiverse: {counts['creators']} creators, {counts['posts']:,} posts, 4 cutoffs x 7 categories = "
+            f"{counts['cells']} campaigns, each scored on the real views of the creators' next posts over "
+            f"{c4_m2['window_days']} days. The model was trained only on posts from before the first cutoff. Brackets are 95% "
+            f"intervals from {c4_m2['bootstrap_resamples']:,} paired resamples.",
             body_st,
         )
     )
-
-    b10 = c4_in["budgets"]["inr_1000000"]
-    b6 = c4_in["budgets"]["inr_600000"]
-    c4_rows = [
-        ["Budget (Simulated Pricing)", "Strategy", "Creators / Posts", "Realized Views", "Realized Eng", "Views Lift", "Eng Lift"],
-        ["Rs 10,00,000", "HiGHS MILP + lgbm_cqr", f"{b10['milp_lgbm_cqr']['creators_selected']} / {b10['milp_lgbm_cqr']['posts_realized']}", f"{b10['milp_lgbm_cqr']['realized_views']:,}", f"{b10['milp_lgbm_cqr']['realized_engagement']:,}", f"{b10['views_lift_pct']:+.1f}%", f"{b10['engagement_lift_pct']:+.1f}%"],
-        ["Rs 10,00,000", "Top-Followed Baseline", f"{b10['baseline_top_followed']['creators_selected']} / {b10['baseline_top_followed']['posts_realized']}", f"{b10['baseline_top_followed']['realized_views']:,}", f"{b10['baseline_top_followed']['realized_engagement']:,}", "—", "—"],
-        ["Rs 6,00,000", "HiGHS MILP + lgbm_cqr", f"{b6['milp_lgbm_cqr']['creators_selected']} / {b6['milp_lgbm_cqr']['posts_realized']}", f"{b6['milp_lgbm_cqr']['realized_views']:,}", f"{b6['milp_lgbm_cqr']['realized_engagement']:,}", f"{b6['views_lift_pct']:+.1f}%", f"{b6['engagement_lift_pct']:+.1f}%"],
-        ["Rs 6,00,000", "Top-Followed Baseline", f"{b6['baseline_top_followed']['creators_selected']} / {b6['baseline_top_followed']['posts_realized']}", f"{b6['baseline_top_followed']['realized_views']:,}", f"{b6['baseline_top_followed']['realized_engagement']:,}", "—", "—"],
-    ]
-    story.append(_table(c4_rows, [1.25 * inch, 1.45 * inch, 0.90 * inch, 1.05 * inch, 0.95 * inch, 0.85 * inch, 0.85 * inch]))
+    c4_rows = [["Budget", "Price rule", "Views vs. most-followed, 1 post each", "Campaigns won", "Views vs. most-followed, up to 3 posts", "Views vs. same optimizer on recent median"]]
+    for s in all_cells:
+        won = s["comparisons"]["milp_lgbm_cqr_vs_top_followed_1_post"]["views"]["win_rate"]
+        c4_rows.append(
+            [
+                "Rs 10,00,000" if s["budget_inr"] == 1_000_000 else "Rs 6,00,000",
+                regimes[s["regime"]],
+                lift(s, "top_followed_1_post"),
+                f"{won * 100:.0f}%",
+                lift(s, "top_followed_3_posts"),
+                lift(s, "milp_recent_median", 1),
+            ]
+        )
+    story.append(_table(c4_rows, [0.85 * inch, 1.25 * inch, 1.45 * inch, 0.85 * inch, 1.45 * inch, 1.45 * inch]))
     story.append(Spacer(1, 5))
+    by_views = [s for s in all_cells if s["regime"] == "C"]
+    extra = [s["totals"]["top_followed_3_posts"]["spend_inr"] / s["totals"]["milp_lgbm_cqr"]["spend_inr"] - 1 for s in by_views]
+    story.append(
+        Paragraph(
+            "<b>How we read it: promising but not proven.</b> Across all campaigns together, the plan got more views than buying one post from each "
+            f"most-followed creator in all {len(all_cells)} settings, but the interval excludes zero in only "
+            f"{excludes_zero('top_followed_1_post')}. When prices follow past views, the most-followed creators with up to three "
+            f"posts got <b>more</b> views than our plan, partly because they spent {min(extra) * 100:.0f}-{max(extra) * 100:.0f}% "
+            "more of the same budget. Most of the gain comes from how the budget is spread, not from our trained model: replacing our trained model with each creator's "
+            f"recent median changes views by only a few percent, and the interval excludes zero in {excludes_zero('milp_recent_median')} "
+            f"of {len(all_cells)} settings. The table scores every campaign, with the minimum number of creators relaxed to one. "
+            "Under the default minimum, campaigns with no feasible plan are skipped, which flatters our results.",
+            body_st,
+        )
+    )
+    b10, b6 = c4_in["budgets"]["inr_1000000"], c4_in["budgets"]["inr_600000"]
+    story.append(
+        Paragraph(
+            f"<b>Small Indian check.</b> On {c4_in['eligible_creators']} Indian creators and one cutoff (12 Oct 2026), a simplified "
+            "optimizer without the Auditor, Trend Scout or risk penalty, and with its own repeat-post and bundle factors, got "
+            f"{b10['views_lift_pct']:+,.0f}% views at Rs 10,00,000 and {b6['views_lift_pct']:+,.0f}% at Rs 6,00,000. Each figure "
+            f"compares {b10['milp_lgbm_cqr']['posts_realized']} posts with {b10['baseline_top_followed']['posts_realized']}, so one "
+            "viral or weak post can decide it. We treat these as a sign that the pipeline works on Indian data, not as an expected gain.",
+            body_st,
+        )
+    )
 
     story.append(
         Paragraph(
@@ -326,7 +371,9 @@ def build_pdf(out_pdf: Path = OUT_PDF) -> int:
         Paragraph(
             "<b>Additional Limits & Disclosures:</b> (1) Creator rate cards and campaign briefs are simulated "
             "(<i>pricing_is_simulated=true</i>). (2) Active-creator filtering (&gt;=5 prior, &gt;=3 future posts) is "
-            "applied symmetrically to both strategies as a disclosed survivorship boundary. (3) No creators were "
+            "applied to every strategy but uses future information. (3) YouNiverse view counts were collected in late 2019, so "
+            "earlier-post features include views gained after the cutoff. (4) Each campaign covers one category, so Check 4 does "
+            "not test brand fit or trends. (5) Campaigns share creators, so the intervals are probably too narrow. (6) No creators were "
             "contacted; all metrics derive from public APIs and CC BY 4.0 / CC0 datasets.",
             body_st,
         )

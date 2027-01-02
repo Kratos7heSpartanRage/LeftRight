@@ -23,6 +23,8 @@ STREAM_LABELS = {
 WINDOW_WEEKS = 104
 MIN_HOLT_WEEKS = 12
 MAX_LAG_WEEKS = 3
+# A one-year Google Trends export holds 52 or 53 weeks, the last of them often incomplete.
+ENOUGH_WEEKS = 50
 REPETITIONS = 1000
 
 
@@ -75,9 +77,12 @@ def composite_index(points: Sequence[WeekPoint], as_of: date) -> tuple[pd.Series
     newest = max(last.values())
     fresh = {s: w for s, w in last.items() if (newest - w).days <= MAX_LAG_WEEKS * 7}
     end = min(fresh.values())
-    # A stream joins only if it spans most of the longest history: no mid-series level jumps.
-    longest = max(int(frame[s].notna().sum()) for s in fresh)
-    used = [s for s in fresh if frame[s].notna().sum() >= 0.8 * longest]
+    # A stream joins if it covers about a year or most of the longest history. The window then
+    # starts where every stream has data, so a late starter causes no jump in level, while a
+    # short fragment cannot throw away the rest of the history.
+    weeks = {s: int(frame[s].notna().sum()) for s in fresh}
+    enough = min(0.8 * max(weeks.values()), ENOUGH_WEEKS)
+    used = [s for s in fresh if weeks[s] >= enough]
     start = max(frame[s].first_valid_index() for s in used)
     window = frame.loc[start:end, used].interpolate(limit=2).dropna()
     if window.empty:

@@ -90,6 +90,23 @@ def test_streams_are_reweighted_and_stale_ones_dropped():
     assert composite_index(stale, after(both))[1] == ["wikimedia"]
 
 
+@pytest.mark.parametrize(
+    ("weeks", "sources"), [(52, ["google_trends_in", "wikimedia"]), (30, ["wikimedia"])]
+)
+def test_a_one_year_export_joins_a_longer_history_but_a_fragment_does_not(weeks, sources):
+    points = [
+        WeekPoint(
+            START + timedelta(weeks=i),
+            gtrends_index=50.0 if i >= 104 - weeks else None,
+            wikimedia_views=1000.0 + i,
+        )
+        for i in range(104)
+    ]
+    y, used = composite_index(points, after(points))
+    assert used == sources
+    assert len(y) == (52 if weeks == 52 else 104)
+
+
 def test_old_data_is_flagged_and_trusted_less():
     points = series(50 + rng.normal(0, 1, 40))
     fresh = forecast_topic("t", points, after(points))
