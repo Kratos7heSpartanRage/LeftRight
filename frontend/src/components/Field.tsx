@@ -113,6 +113,11 @@ export function Field(props: Props) {
       const dot = size * Math.min(Math.sqrt(783 / Math.max(total, 1)), 1.85) * (home ? 0.0325 : 0.029);
       shake *= Math.exp(-dt * 5);
 
+      // By the clock, not by frames, so a slow start cannot leave the dots behind the text.
+      if (handoff.lift === -1) handoff.lift = now;
+      const lift = handoff.lift === undefined ? Infinity : (now - handoff.lift) / 450;
+      const speed = Math.min(lift, 1) ** 2;
+      const had = handoff.points.length;
       handoff.points.length = total;
       for (let k = 0; k < total; k++) {
         const i = order[k]; // k is the rank: the chosen come first, then the rest of the eligible.
@@ -143,22 +148,26 @@ export function Field(props: Props) {
         const d = dots[i];
         if (!started) {
           // Arrive from wherever the dots were, or from a loose cloud.
-          const from = now - handoff.at < 1500 ? handoff.points[k] : undefined;
+          const from = now - handoff.at < 1500 ? (handoff.points[k] ?? (lift < 3 ? handoff.points[k % had] : undefined)) : undefined;
           d[0] = still ? tx : from ? from[0] - box.left : cx + (((i * 97) % 200) / 100 - 1) * size * 2.1;
+          if (lift < 1 && handoff.size) [d[3], d[4]] = [handoff.size * (k < FEW ? 1.95 : 1), 1];
           d[1] = still ? ty : from ? from[1] - box.top : cy + (((i * 61) % 200) / 100 - 1) * size * 1.5;
         }
         // Each dot has its own pace, so shapes form like a flock rather than a slide.
-        const pull = still ? 1 : 1 - Math.exp(-dt * (4.2 + ((i * 37) % 50) / 10));
+        const rate = 4.2 + ((i * 37) % 50) / 10;
+        const pull = still ? 1 : 1 - Math.exp(-dt * rate * speed);
+        const fade = still ? 1 : 1 - Math.exp(-dt * rate);
         d[0] += (tx - d[0]) * pull;
         d[1] += (ty - d[1]) * pull;
         d[2] = rz;
         hot[i] = picked || (home && k < FEW) ? 1 : 0;
-        d[3] += (r - d[3]) * pull;
-        d[4] += ((out ? 0.4 : 1) - d[4]) * pull;
+        d[3] += (r - d[3]) * fade;
+        d[4] += ((out ? 0.4 : 1) - d[4]) * fade;
         handoff.points[k] = [d[0] + box.left, d[1] + box.top];
       }
       handoff.at = now;
       started = true;
+      handoff.taken = true;
       paint.sort((a, b) => hot[a] - hot[b] || dots[a][2] - dots[b][2]);
       const span = home ? 0.5 : 1;
       for (const i of paint) {
