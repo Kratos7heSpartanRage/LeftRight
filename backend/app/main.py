@@ -11,6 +11,7 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.adapters.gateway import get_gateway
@@ -89,6 +90,9 @@ def create_app() -> FastAPI:
             "intel_adapter": settings.intel_adapter,
             "auditor_adapter": settings.auditor_adapter,
         }
+
+    if settings.site_dir:  # Last, so it never hides an API route.
+        app.mount("/", StaticFiles(directory=settings.site_dir, html=True), name="site")
 
     return app
 

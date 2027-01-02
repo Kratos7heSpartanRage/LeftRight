@@ -32,38 +32,67 @@ CATEGORY_KEYWORDS: dict[ProductCategory, tuple[str, ...]] = {
     "beauty_skincare": (
         "sunscreen", "spf", "skincare", "skin care", "serum", "moisturizer", "moisturiser",
         "makeup", "lipstick", "cosmetic", "beauty", "haircare", "shampoo", "face wash",
+        "hair oil", "kajal", "eyeliner", "foundation", "nail polish", "face cream", "body lotion",
+        "face mask", "conditioner", "hair colour", "hair color", "mehendi", "perfume", "soap",
+        "lip balm",
     ),
-    "mens_grooming": ("beard", "trimmer", "shaving", "razor", "men's grooming", "mens grooming"),
+    "mens_grooming": (
+        "beard", "trimmer", "shaving", "shaver", "razor", "men's grooming", "mens grooming",
+        "men's face wash", "mens face wash", "face wash for men", "aftershave", "hair wax",
+        "men's skincare", "mens skincare", "men's deodorant",
+    ),
     "fitness_wellness": (
         "fitness", "protein", "gym", "workout", "yoga", "supplement", "wellness", "running",
+        "treadmill", "multivitamin", "dumbbell", "whey", "creatine", "cycling", "sportswear",
+        "zumba", "weight loss",
     ),
     "food_beverage": (
         "snack", "coffee", "tea", "beverage", "drink", "food", "chocolate", "restaurant", "juice",
+        "chai", "masala", "spice", "biscuit", "cookie", "noodle", "ghee", "pickle", "papad",
+        "namkeen", "sweets", "mithai", "ice cream", "cooking oil", "atta", "rice", "millet",
+        "honey", "dairy", "paneer", "breakfast cereal", "cafe", "cloud kitchen", "bakery", "cake",
     ),
     "fashion_apparel": (
         "fashion", "apparel", "clothing", "sneaker", "shoes", "jewellery", "jewelry", "kurta",
-        "t-shirt",
+        "t-shirt", "tshirt", "shirt", "saree", "sari", "kurti", "lehenga", "ethnic wear", "jeans",
+        "dress", "dresses", "hoodie", "jacket", "running shoes", "sandal", "footwear", "handbag",
+        "wrist watch", "watches", "sunglasses", "salwar", "dupatta", "innerwear", "sherwani",
+        "wallet", "sweater", "earring",
     ),
     "home_interior": (
         "interior", "home decor", "furniture", "sofa", "mattress", "curtain", "modular kitchen",
         "home renovation", "wallpaper", "home furnishing",
+        "paint", "bedsheet", "bed sheet", "cushion", "carpet", "wardrobe", "tiles", "lighting",
+        "lamp", "home makeover", "dining table", "kitchenware", "cookware", "pressure cooker",
+        "ceiling fan", "pillow", "mixer grinder",
     ),
     "travel_tourism": (
         "travel", "tour", "tourism", "hotel", "resort", "holiday", "flight", "homestay",
+        "luggage", "suitcase", "trip", "trek", "trekking", "cruise", "backpacking", "camping",
+        "visa service",
     ),
     "personal_finance": (
         "mutual fund", "insurance", "loan", "credit card", "investment", "investing", "banking",
         "stock broker", "savings account",
+        "sip", "upi", "payments app", "stock trading", "demat", "trading app", "fixed deposit",
+        "tax filing", "digital gold", "credit score", "pension", "personal finance",
     ),
-    "parenting_family": ("baby", "diaper", "toddler", "parenting", "toy", "maternity", "babies"),
+    "parenting_family": (
+        "baby", "diaper", "toddler", "parenting", "toy", "maternity", "babies",
+        "pregnancy", "pregnant", "newborn", "baby food", "kids", "children", "school bag",
+        "stroller",
+    ),
     "tech_gadgets": (
         "smartphone", "phone", "laptop", "earbuds", "headphone", "gadget", "smartwatch",
+        "smartwatches", "power bank", "gaming mouse", "keyboard", "camera", "router", "charger",
+        "bluetooth speaker", "speaker", "monitor", "smart tv", "television", "drone", "printer",
     ),
     "campus_lifestyle": (
         "hostel", "campus fest", "stationery", "edtech", "backpack", "study", "exam", "tuition",
         "coaching",
     ),
-    "comedy_entertainment": ("movie", "web series", "comedy show", "ott", "concert"),
+    "comedy_entertainment": ("movie", "web series", "comedy show", "ott", "concert", "streaming",
+        "film", "stand-up", "gaming app"),
 }  # fmt: skip
 _CAMPAIGN_CUES = (
     "launch", "campaign", "creator", "influencer", "promote", "promotion", "brand", "budget",
@@ -80,7 +109,14 @@ def deterministic_extraction(brief: str) -> RawGoalExtraction:
     hits: dict[ProductCategory, list[str]] = {
         cat: [k for k in words if _has(text, k)] for cat, words in CATEGORY_KEYWORDS.items()
     }
-    category = max(hits, key=lambda c: len(hits[c]))
+
+    def strength(cat: ProductCategory) -> tuple[int, bool, int]:
+        """Most words first. On a tie the product beats the student audience, then the one
+        named first wins: a brief says what it sells before whom it is for."""
+        first = min((text.find(k) for k in hits[cat]), default=len(text))
+        return len(hits[cat]), cat != "campus_lifestyle", -first
+
+    category = max(hits, key=strength)
     keywords = hits[category]
     found = bool(keywords)
 

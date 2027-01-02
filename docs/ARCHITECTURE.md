@@ -29,7 +29,7 @@
 | **Audit & Brand Fit (M3)** | `scikit-learn` (`IsolationForest`) + `sentence-transformers` (MiniLM offline embeddings) | Unsupervised, non-accusatory outlier flags; pre-compute embeddings offline so runtime container omits PyTorch |
 | **Runtime LLMs** | `google-genai` (`gemini-helium`, fallback: `claude-sonnet-5-6` / deterministic regex) | Native structured JSON output; strict schema + regex numeric firewall (note: free tier outside EEA/UK/CH trains on prompts — **never send PII**) |
 | **Frontend (M3)** | React 19 + TypeScript 5.9 + Vite 7 + Tailwind CSS v4 + TanStack Query + shadcn/ui | Fast typed SPA with OpenAPI-generated API client, crisp analytical cards & interactive budget/pushback controls |
-| **Hosting** | Vercel Hobby (FE) + Google Cloud Run 1 GiB (BE Docker) + Neon Free (DB) | Zero-cost scale-to-zero with 1 GiB RAM headroom (avoids 512 MB LightGBM OOMs). Fallback: Railway trial/free tier (1 GB RAM) |
+| **Hosting** | One container serving the website and API on Google Cloud Run + Neon Free (DB) | One address, no CORS setup. Simulated mode uses 163 MB; real-creator mode uses about 910 MB, so give it 2 GiB. Smaller free alternative for simulated mode: `render.yaml` |
 | **Observability** | `structlog` JSON logs + Request-ID middleware + `/health` & `/ready` | Lightweight, native Cloud Run log viewer ingestion |
 
 ---
@@ -38,11 +38,11 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Frontend Layer — Member 3 (Vercel Hobby)"]
+    subgraph Client["Frontend Layer — Member 3 (served by the same container)"]
         UI["React 19 + Vite 7 + Tailwind v4 SPA\n(Brief Input, Agent Convergence, Budget Slider, Pushback Drawer)"]
     end
 
-    subgraph Backend["FastAPI Modular Monolith — Member 2 (Cloud Run 1 GiB / Docker)"]
+    subgraph Backend["FastAPI Modular Monolith — Member 2 (Cloud Run / Docker)"]
         API["FastAPI REST API (/api/v1/*)\nPydantic v2 Validation + OpenAPI 3.1"]
         ORCH["Campaign Orchestrator\n(Timeouts, Retries, Atomic TX)"]
         GP["Goal Parser (M2)\n(Gemini Helium JSON + INR Regex Fallback)"]

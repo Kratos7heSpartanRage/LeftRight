@@ -1,0 +1,19 @@
+# Free, smaller alternative to Cloud Run: website and API in one container. See docs/DEPLOYMENT.md.
+# It has 512 MB of memory, so it runs on simulated creators; real-creator mode needs about 910 MB.
+services:
+  - type: web
+    name: leftright
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL # Paste the Neon address when Render asks.
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TRUST_PROXY_HEADERS
+        value: "true"

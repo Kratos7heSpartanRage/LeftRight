@@ -312,4 +312,4 @@ Controlled via `.env` flags so all three teammates work in parallel without wait
 - `INTEL_ADAPTER=mock|local|http`
 - `AUDITOR_ADAPTER=mock|local|http`
 
-Mock fixtures cover **30 pseudonymous Indian creators across 6 verticals** (including all 12 worked-example profiles from [MATHEMATICAL_SPECS.md](MATHEMATICAL_SPECS.md)).
+Mock fixtures cover **67 invented Indian creators across all 12 kinds** (including all 12 worked-example profiles from [MATHEMATICAL_SPECS.md](MATHEMATICAL_SPECS.md)).

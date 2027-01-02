@@ -95,6 +95,12 @@ def ranked(*rows):
         ("Diapers for newborn babies, budget 5 lakh", "parenting_family"),
         ("Wireless earbuds for gamers, budget 10 lakh", "tech_gadgets"),
         ("Study app for exam students, budget 10 lakh", "campus_lifestyle"),
+        ("Cotton saree collection, budget 10 lakh", "fashion_apparel"),
+        ("Running shoes, budget 10 lakh", "fashion_apparel"),
+        ("Ginger chai brand, budget 5 lakh", "food_beverage"),
+        ("Healthy snacks for hostel rooms, budget 5 lakh", "food_beverage"),
+        ("Men's face wash, budget 5 lakh", "mens_grooming"),
+        ("SIP app for first jobs, budget 10 lakh", "personal_finance"),
     ],
 )
 async def test_everyday_products_are_recognised_without_a_question(brief, category):

@@ -31,6 +31,10 @@ def call(method, path, body=None):
     return data
 
 
+with urllib.request.urlopen(BASE + "/", timeout=90) as page:  # noqa: S310  # May wake the host.
+    if b'id="root"' not in page.read():
+        sys.exit("FAIL GET /: the website is not being served")
+print("ok   website is served")
 call("GET", "/health")
 print("    ", call("GET", "/ready"))
 campaign = call("POST", "/api/v1/campaigns/parse", {"brief": BRIEF})
