@@ -41,7 +41,7 @@ For each canonical `topic_slug` (25–40 per vertical), align weekly series stri
 
 Scale each available stream to its own peak (= 100) strictly on weeks completed by `as_of_date` (`week_start + 7d <= as_of_date`), combining via availability-reweighted blend into `composite_index ∈ [0, 100]`.
 
-> Peak scaling replaces the original min-max scaling. Min-max puts the series minimum at 0, so a small rise from a quiet period would be reported as growth of several hundred percent. Peak scaling keeps ratios, so $\hat{g}$ is a real percentage. Streams that lag the newest one by more than 3 weeks, or cover under 80% of its history, are left out.
+> Peak scaling replaces the original min-max scaling. Min-max puts the series minimum at 0, so a small rise from a quiet period would be reported as growth of several hundred percent. Peak scaling keeps ratios, so $\hat{g}$ is a real percentage. Streams that lag the newest one by more than 3 weeks, or cover both under 50 weeks and under 80% of the longest history, are left out. The blend starts where every stream it uses has data.
 
 **Forecast & Uncertainty**:
 1. Fit `Holt(y, damped_trend=True, initialization_method="estimated")` and forecast `h = campaign_duration_weeks` (default `4`).

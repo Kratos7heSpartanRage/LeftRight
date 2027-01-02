@@ -10,7 +10,7 @@ Owner: Member 2. Target: Neon Free (PostgreSQL), Google Cloud Run (backend, 1 Gi
 | Container, Compose stack, CI, smoke test | Built |
 | Neon, Cloud Run and Vercel accounts and deploys | **Not done**: needs the team's accounts |
 | Real Indian creators in the live app | **Blocked on Member 1**: Parquets and the `youtube_in` model artifact are not in the repo |
-| Google Trends CSVs | **Blocked on Member 3**: `data/trends_csv/` is empty |
+| Google Trends CSVs | 22 of 49 topics, weekly to 27 December 2026, in `data/trends_csv/`. None yet for home, food, fashion, travel, finance or parenting |
 | Frontend calling the API | Built by Member 2; Member 3 to review |
 
 Until the real data arrives the app runs on simulated creators, and every plan says so in
@@ -126,6 +126,7 @@ gcloud run services update backend --region=asia-south1 \
 | :--- | :--- | :--- |
 | YouTube retention (Sec III.E.4) | Daily | `python -m pipelines.compliance.purge_expired_youtube` (`--dry-run` to preview) |
 | Trend refresh | Weekly, Tuesday | `python -m pipelines.etl.wikimedia_trends` |
+| Google Trends refresh | Every 2 weeks, by hand | Export the CSVs again, then `python -m pipelines.etl.gtrends_csv_load`. Once they are more than 3 weeks behind Wikimedia, forecasts ignore them |
 | Corpus refresh | Before day 30 | Member 1's collector, then `python -m pipelines.etl.load_corpus` |
 
 Run these as Cloud Run Jobs from the same image, triggered by Cloud Scheduler, with `DATABASE_URL_SYNC` set.
