@@ -1,6 +1,7 @@
 # Deployment Plan — Backend, Data and Operations
 
-Owner: Member 2. Target: Neon Free (PostgreSQL), Google Cloud Run (backend, 1 GiB), Vercel (frontend).
+Owner: Member 2. Target: Neon Free (PostgreSQL) and one container on Google
+Cloud Run that serves both the website and the API.
 
 ## 1. Status
 
@@ -8,34 +9,35 @@ Owner: Member 2. Target: Neon Free (PostgreSQL), Google Cloud Run (backend, 1 Gi
 | :--- | :--- |
 | 12 API operations (10 planned, plus progress streaming and the budget curve), 13-table schema, goal parser, Trend Scout, MILP, revisions, explanations | Built and tested |
 | Container, Compose stack, CI, smoke test | Built |
-| Neon, Cloud Run and Vercel accounts and deploys | **Not done**: needs the team's accounts |
-| Real Indian creators in the live app | **Blocked on Member 1**: Parquets and the `youtube_in` model artifact are not in the repo |
+| Neon and Cloud Run accounts and deploy | **Not done**: needs the team's accounts |
+| Real Indian creators | Working locally (1,359 creators, trained model). The files are not in the repo and must reach the host privately (section 5) |
 | Google Trends CSVs | 22 of 49 topics, weekly to 27 December 2026, in `data/trends_csv/`. None yet for home, food, fashion, travel, finance or parenting |
 | Frontend calling the API | Built by Member 2; Member 3 to review |
 
-Until the real data arrives the app runs on simulated creators, and every plan says so in
-`provenance_flags`.
+Without the real data the app runs on 67 simulated creators with fixed predictions: **the trained model is not used**.
+Every plan says so in `provenance_flags`. For judging, deploy with real data (section 5).
 
 ## 2. Release order
 
-1. **Merge the backend and frontend** with CI green, after Member 3 reviews the screens.
-2. **Create Neon** and run migrations (section 3).
-3. **Deploy the backend in mock mode** and run the smoke test (section 4). This gives a public URL early.
+1. **Merge** with CI green, after Member 3 reviews the screens.
+2. **Create Neon** and prepare the database (section 3).
+3. **Deploy in mock mode** and run the smoke test (section 4). This gives a public URL early.
 4. **Load real data and switch adapters** (section 5).
-5. **Deploy the frontend** and add its URL to `CORS_ORIGINS`.
-6. **Schedule retention** (section 6). Required before real YouTube data goes live.
-7. **Tag `v1.0.0`** after the smoke test passes against the public URL.
+5. **Schedule retention** (section 6). Required before real YouTube data goes live.
+6. **Tag `v1.0.0`** after the smoke test passes against the public URL.
 
 ## 3. Database (Neon)
 
-Create a project on PostgreSQL 16+. Use the *direct* connection string, not the pooled one: asyncpg's prepared
-statements conflict with a transaction pooler.
+Create a project on PostgreSQL 16+ (free, no card), in the region nearest the backend. Copy its connection string as it
+is; the app converts it for both drivers and switches a pooled Neon address to the direct one. Then, from `backend/`:
 
 ```bash
-export DATABASE_URL_SYNC='postgresql+psycopg://USER:PASS@HOST/DB?sslmode=require'
-export DATABASE_URL='postgresql+asyncpg://USER:PASS@HOST/DB?ssl=require'   # asyncpg uses ssl=, not sslmode=
-make migrate && make seed
+uv run python scripts/setup_database.py                    # tables, topics, simulated creators, Google Trends
+uv run python scripts/setup_database.py --real-creators    # the same, plus the YouTube corpus (33 MB in total)
 ```
+
+The script asks for the address without showing it. It is safe to run again. Loading real creators replaces simulated
+ones that share an id, so use a separate Neon database if you want both modes.
 
 Migrations run as a separate step, never at container start, so two instances cannot race.
 
@@ -45,19 +47,22 @@ Migrations run as a separate step, never at container start, so two instances ca
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
 gcloud artifacts repositories create app --repository-format=docker --location=asia-south1
 IMAGE=asia-south1-docker.pkg.dev/PROJECT/app/backend:$(git rev-parse --short HEAD)
-docker build -f backend/Dockerfile -t $IMAGE . && docker push $IMAGE
+gcloud auth configure-docker asia-south1-docker.pkg.dev
+docker build -f backend/Dockerfile -t $IMAGE . && docker push $IMAGE   # includes the website
 
-# Create one secret per value; repeat for GEMINI_API_KEY.
-printf %s "$DATABASE_URL" | gcloud secrets create DATABASE_URL --data-file=-
+# Paste the value (it stays hidden) and press Enter. Repeat for GEMINI_API_KEY.
+read -rs V && printf %s "$V" | gcloud secrets create DATABASE_URL --data-file=- ; unset V
 
 gcloud run deploy backend --image=$IMAGE --region=asia-south1 --allow-unauthenticated \
   --memory=1Gi --cpu=1 --concurrency=20 --min-instances=0 --max-instances=2 --timeout=60 \
   --set-secrets=DATABASE_URL=DATABASE_URL:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest \
-  --set-env-vars='^;^TRUST_PROXY_HEADERS=true;CORS_ORIGINS=https://YOUR-APP.vercel.app'
+  --set-env-vars=TRUST_PROXY_HEADERS=true
 
 python backend/scripts/smoke.py https://YOUR-SERVICE-URL
 ```
 
+- All of this runs in Cloud Shell in the browser, which already has `gcloud` and Docker. Google asks for a payment
+  method when you create the account.
 - Grant the service account `roles/secretmanager.secretAccessor`.
 - `--max-instances=2` limits both cost and database connections (10 per instance). The rate limit is per
   instance, so the effective limit is up to twice `RATE_LIMIT_LLM_PER_MINUTE`.
@@ -65,7 +70,11 @@ python backend/scripts/smoke.py https://YOUR-SERVICE-URL
 - `DEMO_WORKSPACE_KEY` only deters casual use: a key shipped in browser code is public. The rate limit and a
   provider-side quota on the Gemini key are the real cost controls.
 - **Rollback:** `gcloud run services update-traffic backend --to-revisions=PREVIOUS=100`.
-- **Fallback host:** Railway with the same Dockerfile; it also sets `PORT`.
+- **Smaller free host:** on Render, choose New > Blueprint and pick this repo; it reads `render.yaml`. It runs simulated
+  mode only (512 MB, a tenth of a CPU). Measured under those limits: 24 s to start, 4 to 5 s for a plan, 3 to 4 s for a
+  revision. Render puts free services to sleep after 15 idle minutes and takes about a minute to wake them.
+- **Hosting the website elsewhere** (such as Vercel) still works: build it with `VITE_API_BASE_URL` set to the API address
+  and add the site's address to `CORS_ORIGINS`.
 
 ## 5. Real data
 
@@ -107,9 +116,11 @@ gcloud run services update backend --region=asia-south1 \
 - **The pool holds 12 kinds of creator** (1,359 active on 31 Dec 2026, 78 to 141 of each). Other kinds than the one the
   brief calls for need a fit of 0.80 instead of 0.70. On 9 briefs not used for tuning, the right kind rose from 64% to
   86% of the creators that fit. When the brief names no known product, the closest kind is used and the plan says so.
-- Give the service 2 GiB: with both local adapters it used 830 MiB. On a 16-thread laptop, after warm-up, a new plan
-  takes about 2 to 3 s with 1,359 creators, a revision under 1 s and the first budget curve about 1 s. One Cloud Run CPU will be slower and has
-  not been measured since warm-up was added, so keep `AGENT_TIMEOUT_SECONDS=20`.
+  That guess was right for 51 of 61 products the word list had not seen; a Gemini key reads the brief instead of guessing.
+- Give the service 2 GiB: with both local adapters it used about 910 MiB. On a 16-thread laptop, after warm-up, a new plan
+  takes about 2 to 3 s with 1,359 creators, a revision under 1 s and the first budget curve about 1 s. Limited to one CPU and
+  2 GiB on the same laptop: 11 s to warm up, 2 s for a plan, 0.5 s for a revision. Cloud Run CPUs may be slower, so keep
+  `AGENT_TIMEOUT_SECONDS=20`.
 - The loader marks non-Indian channels, and those with no collected post in 90 days, as inactive. They inform trends
   but are never recommended. The collector labels channels with no stated country as `IN` (192 of 802 on
   30 Dec 2026), so check those by hand.
@@ -129,7 +140,7 @@ gcloud run services update backend --region=asia-south1 \
 | Google Trends refresh | Every 2 weeks, by hand | Export the CSVs again, then `python -m pipelines.etl.gtrends_csv_load`. Once they are more than 3 weeks behind Wikimedia, forecasts ignore them |
 | Corpus refresh | Before day 30 | Member 1's collector, then `python -m pipelines.etl.load_corpus` |
 
-Run these as Cloud Run Jobs from the same image, triggered by Cloud Scheduler, with `DATABASE_URL_SYNC` set.
+Run these as Cloud Run Jobs from the same image, triggered by Cloud Scheduler, with `DATABASE_URL` set.
 
 - **Probes:** `/health` checks the process only. `/ready` checks the database and that creators are loaded.
 - **Alerts:** any 5xx; `agent_failed`, `invalid_agent_payload` or `llm_attempt_failed` in the logs. Every error

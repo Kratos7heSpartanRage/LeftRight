@@ -61,7 +61,7 @@ flowchart LR
 docker compose up --build     # Postgres 16, migrations + seed, FastAPI, Vite dev server
 ```
 
-API docs: <http://localhost:8000/docs>. No keys are needed: without them the goal parser and narrator use
+Open <http://localhost:8000> for the app (<http://localhost:5173> reloads on code changes). API docs: <http://localhost:8000/docs>. No keys are needed: without them the goal parser and narrator use
 their deterministic fallbacks, and creators are simulated. Copy `.env.example` to `.env` to add keys. If a
 port is taken, set `POSTGRES_HOST_PORT` or `BACKEND_HOST_PORT`.
 
